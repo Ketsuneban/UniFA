@@ -5,7 +5,7 @@ import unittest
 import zipfile
 
 from unifa.core import (FormatError, atomic_write, catalog, create_native,
-                        digest, inspect_file, inspect_native)
+                        digest, inspect_file, inspect_native, save_payload, read_payload)
 
 
 class CoreTests(unittest.TestCase):
@@ -83,6 +83,23 @@ class CoreTests(unittest.TestCase):
             archive.writestr("unifa.json", json.dumps(manifest))
             archive.write(self.source, "payload")
         self.assertTrue(inspect_native(target)["newer_schema"])
+
+    def test_native_save_preserves_identity_metadata_and_side_objects(self):
+        target = self.root / "saved.txt"
+        original = create_native(self.source, target, "txt", {"author": "N"})
+        with zipfile.ZipFile(target, "a") as archive:
+            archive.writestr("preview/image", b"extra")
+        save_payload(target, b"updated", digest(target))
+        updated = inspect_native(target)
+        self.assertEqual(updated["id"], original["id"])
+        self.assertEqual(updated["metadata"], original["metadata"])
+        self.assertEqual(read_payload(target)[0], b"updated")
+        with zipfile.ZipFile(target) as archive:
+            self.assertEqual(archive.read("preview/image"), b"extra")
+
+    def test_plain_save_keeps_plain_format(self):
+        save_payload(self.source, b"plain text", digest(self.source))
+        self.assertEqual(self.source.read_bytes(), b"plain text")
 
 
 if __name__ == "__main__":

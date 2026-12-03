@@ -172,3 +172,45 @@ def inspect_file(path):
         except UnicodeDecodeError:
             pass
     return result
+
+
+def read_payload(path, limit=8 * 1024 * 1024):
+    info = inspect_file(path)
+    if info["content"] == "unifa":
+        with zipfile.ZipFile(path) as archive:
+            if archive.getinfo("payload").file_size > limit:
+                raise FormatError("Файл слишком большой для этого редактора")
+            return archive.read("payload"), info
+    if info["size"] > limit:
+        raise FormatError("Файл слишком большой для этого редактора")
+    return Path(path).read_bytes(), info
+
+
+def save_payload(path, data, expected_digest):
+    """Preserve native identity and metadata while replacing its payload."""
+    info = inspect_file(path)
+    if info["content"] != "unifa":
+        atomic_write(path, lambda stream: stream.write(data), expected_digest)
+        return
+    manifest = dict(info["manifest"])
+    if manifest.pop("newer_schema"):
+        raise FormatError("Для редактирования нужна новая версия UniFA")
+    manifest["sha256"] = hashlib.sha256(data).hexdigest()
+    manifest["unifa_version"] = DISPLAY_VERSION
+
+    def write(stream):
+        with zipfile.ZipFile(path) as original:
+            # Unknown objects are preserved byte-for-byte in bounded chunks.
+            total = sum(entry.file_size for entry in original.infolist())
+            if total > MAX_PAYLOAD:
+                raise FormatError("Слишком большой контейнер для сохранения")
+            with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as updated:
+                for entry in original.infolist():
+                    if entry.filename in {"unifa.json", "payload"}:
+                        continue
+                    with original.open(entry) as source, updated.open(entry, "w") as target:
+                        shutil.copyfileobj(source, target, length=1024 * 1024)
+                updated.writestr("unifa.json", json.dumps(manifest, ensure_ascii=False))
+                updated.writestr("payload", data)
+
+    atomic_write(path, write, expected_digest)

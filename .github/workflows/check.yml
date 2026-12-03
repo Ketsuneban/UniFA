@@ -1,0 +1,36 @@
+name: Test and build development deb
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 shared-mime-info desktop-file-utils xvfb
+      - name: Test core, integration, and native GUI
+        run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Build development deb
+        run: /usr/bin/python3 packaging/build_deb.py dist
+      - name: Install and verify package entry point
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          /usr/bin/unifa --version
+          /usr/bin/unifa inspect LICENSE
+          systemd-analyze verify packaging/unifa.service
+          cd dist
+          sha256sum *.deb > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: development-deb-${{ matrix.runner }}
+          path: dist/
