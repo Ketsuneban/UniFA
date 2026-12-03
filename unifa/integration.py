@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -38,11 +39,15 @@ def enable(home=None):
         value = value.replace("`", "\\`").replace("$", "\\$").replace("%", "%%")
         return '"' + value + '"'
 
+    appimage = os.environ.get("APPIMAGE")
+    launch = desktop_quote(appimage) if appimage else desktop_quote(sys.executable) + " -m unifa"
     desktop = ("[Desktop Entry]\nType=Application\nName=UniFA\n"
                "Comment=Работа с файлами\n"
-               f"Exec={desktop_quote(sys.executable)} -m unifa gui %F\n"
-               f"Path={root}\nIcon=application-x-unifa\nTerminal=false\n"
+               f"Exec={launch} gui %F\n"
+               f"Icon=application-x-unifa\nTerminal=false\n"
                "Categories=Utility;\nMimeType=application/x-unifa;\n")
+    if not appimage:
+        desktop += f"Path={root}\n"
     mime = '''<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-unifa">

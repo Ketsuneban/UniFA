@@ -205,12 +205,12 @@ def save_payload(path, data, expected_digest):
             if total > MAX_PAYLOAD:
                 raise FormatError("Слишком большой контейнер для сохранения")
             with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as updated:
+                updated.writestr("unifa.json", json.dumps(manifest, ensure_ascii=False))
+                updated.writestr("payload", data)
                 for entry in original.infolist():
                     if entry.filename in {"unifa.json", "payload"}:
                         continue
                     with original.open(entry) as source, updated.open(entry, "w") as target:
                         shutil.copyfileobj(source, target, length=1024 * 1024)
-                updated.writestr("unifa.json", json.dumps(manifest, ensure_ascii=False))
-                updated.writestr("payload", data)
 
     atomic_write(path, write, expected_digest)

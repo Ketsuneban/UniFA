@@ -28,6 +28,14 @@ class Document(Gtk.Box):
         self.buffer = None
         self.info = inspect_file(self.path)
         self.title = Gtk.Label(label=self.path.name)
+        self.tab_title = Gtk.Box(spacing=6)
+        icon_name = catalog()[self.info["category"]].get("icon", "formats-txt")
+        icon_path = Path(__file__).with_name("icons") / (icon_name + ".svg")
+        if icon_path.exists():
+            self.tab_title.pack_start(Gtk.Image.new_from_pixbuf(
+                GdkPixbuf.Pixbuf.new_from_file_at_scale(str(icon_path), 18, 18, True)), False, False, 0)
+        self.tab_title.pack_start(self.title, True, True, 0)
+        self.tab_title.show_all()
         self.status = Gtk.Label(xalign=0)
         self.pack_start(self.status, False, False, 0)
         self.tools = Gtk.Box(spacing=8)
@@ -183,7 +191,7 @@ class Window(Gtk.ApplicationWindow):
                 return
         try:
             document = Document(path)
-            index = self.notebook.append_page(document, document.title)
+            index = self.notebook.append_page(document, document.tab_title)
             document.show_all()
             self.notebook.set_current_page(index)
         except ERRORS + (GLib.Error,) as error:
@@ -197,15 +205,13 @@ class Window(Gtk.ApplicationWindow):
         Gtk.drag_finish(context, True, False, time)
 
     def check_updates(self, button):
-        from .updates import latest_release
+        from .updates import install_release, latest_release
         button.set_sensitive(False)
 
         def check():
             try:
                 result = latest_release()
-                text = "Опубликованных обновлений пока нет" if result is None else (
-                    "Доступен релиз " + result["tag_name"] + "\n" + result["html_url"] +
-                    "\nУстановка обновлений ещё разрабатывается")
+                text = "Установлена актуальная версия" if result is None else install_release(result)
             except ERRORS as error:
                 text = "Не удалось проверить обновления\n" + str(error)
             GLib.idle_add(finish, text)

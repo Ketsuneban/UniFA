@@ -7,6 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from unifa import PACKAGE_VERSION
 
 
 def build(destination):
@@ -39,14 +41,14 @@ def build(destination):
         control = stage / "DEBIAN"
         control.mkdir()
         (control / "control").write_text(
-            "Package: unifa\nVersion: 0.1~dev20261203\n"
+            f"Package: unifa\nVersion: {PACKAGE_VERSION}\n"
             f"Architecture: {architecture}\n"
             "Maintainer: UniFA contributors <noreply@github.com>\n"
-            "Depends: python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0, shared-mime-info, desktop-file-utils\n"
+            "Depends: python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0, librsvg2-common, shared-mime-info, desktop-file-utils, pkexec\n"
             "Section: utils\nPriority: optional\n"
             "Description: UniFA development shell and native file core\n"
             " Initial implementation with text editing and file inspection.\n")
-        artifact = destination / f"unifa_0.1-dev20261203_{architecture}.deb"
+        artifact = destination / f"unifa_{PACKAGE_VERSION}_{architecture}.deb"
         subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(stage), str(artifact)], check=True)
     print(artifact)
 
