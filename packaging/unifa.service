@@ -1,0 +1,14 @@
+[Unit]
+Description=UniFA file inspection service
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/unifa serve
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

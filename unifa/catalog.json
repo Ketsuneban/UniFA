@@ -1,0 +1,248 @@
+{
+  "pak": {
+    "name": "Архив",
+    "icon": "formats-pak",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "ZIP, RAR, 7Z, TAR, GZ, XZ, BZ2, ZST, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST",
+    "module": "FArchive",
+    "kind": "application",
+    "implemented": false
+  },
+  "lyr": {
+    "name": "Аудио",
+    "icon": "formats-lyr",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "MP3, WAV, FLAC, AAC, OGG, M4A, OPUS, WMA, MIDI, AIFF, ALAC",
+    "module": "FAudio",
+    "kind": "application",
+    "implemented": false
+  },
+  "bd": {
+    "name": "База данных",
+    "icon": "formats-bd",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "SQLite, DB, DB3, SQLITE3, MDB, ACCDB (после определения движка)",
+    "module": "FDatabase",
+    "kind": "application",
+    "implemented": false
+  },
+  "lib": {
+    "name": "Библиотека",
+    "icon": "formats-lib",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "DLL, SO, SO.*, DYLIB, A, LIB",
+    "module": "FLibrary",
+    "kind": "application",
+    "implemented": false
+  },
+  "bin": {
+    "name": "Бинарные данные",
+    "icon": "formats-bin",
+    "policy": "import",
+    "hide_suffix": false,
+    "target_formats": "BIN, DAT (если бинарный), ELF-объекты, O, OBJ (объектный код), прочие распознанные бинарные данные",
+    "module": "FBinary",
+    "kind": "application",
+    "implemented": false
+  },
+  "web": {
+    "name": "Веб-файл",
+    "icon": "formats-web",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "HTML, HTM, XHTML, MHTML, MHT, CSS, JS, MJS, веб-архивы и архивы с веб-содержимым",
+    "module": "FWeb",
+    "kind": "handler",
+    "implemented": false
+  },
+  "vid": {
+    "name": "Видео",
+    "icon": "formats-vid",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "MP4, MKV, AVI, MOV, WEBM, WMV, FLV, 3GP, MPEG, MPG, M4V, TS (видеопоток)",
+    "module": "FVideo",
+    "kind": "application",
+    "implemented": false
+  },
+  "canv": {
+    "name": "Графические проекты",
+    "icon": "formats-canv",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "PSD, PSB, XCF, KRA, ORA, AI, SVG с проектными метаданными при явном выборе",
+    "module": "FCanvas",
+    "kind": "application",
+    "implemented": false
+  },
+  "drv": {
+    "name": "Драйвер",
+    "icon": "formats-drv",
+    "policy": "import",
+    "hide_suffix": false,
+    "target_formats": "KO, KO.XZ, KO.ZST, KO.GZ, SYS, INF/CAT и пакеты драйверов после определения назначения",
+    "module": "FDriver",
+    "kind": "application",
+    "implemented": false
+  },
+  "src": {
+    "name": "Исходный код",
+    "icon": "formats-src",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "C, H, CPP, HPP, CS, JAVA, RS, GO, PY, JS, TS, KT, KTS, PHP, RB, SWIFT, S, ASM",
+    "module": "FCode",
+    "kind": "application",
+    "implemented": false
+  },
+  "cfg": {
+    "name": "Файлы конфигурации и настроек",
+    "icon": "formats-cfg",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "INI, CONF, CFG, TOML, YAML, YML, JSON, XML (если конфигурация), systemd unit-файлы при доказанной совместимости",
+    "module": "FConfig",
+    "kind": "application",
+    "implemented": false
+  },
+  "3d": {
+    "name": "3D-модели",
+    "icon": "formats-3d",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "OBJ, FBX, STL, GLTF, GLB, BLEND, 3MF, PLY, DAE",
+    "module": "FModel",
+    "kind": "application",
+    "implemented": false
+  },
+  "iso": {
+    "name": "Образ диска",
+    "icon": "formats-iso",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "ISO, IMG, DMG, WIM, ESD, VHD, VHDX, VDI, VMDK, QCOW2",
+    "module": "FDisk",
+    "kind": "application",
+    "implemented": false
+  },
+  "lau": {
+    "name": "Портативное приложение",
+    "icon": "formats-lau",
+    "policy": "import",
+    "hide_suffix": false,
+    "target_formats": "AppImage; перспективно JAR, EXE, PAF.EXE, SVM, APP, PHAR и TAR.GZ/TAR.XZ/TAR.BZ2 с подтверждённым приложением",
+    "module": "FLaunch",
+    "kind": "handler",
+    "implemented": false
+  },
+  "pres": {
+    "name": "Презентация",
+    "icon": "formats-pres",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "PPT, PPTX, ODP, PPS, PPSX",
+    "module": "FPresent",
+    "kind": "application",
+    "implemented": false
+  },
+  "run": {
+    "name": "Скрипт или исполняемая программа",
+    "icon": "formats-run",
+    "policy": "import",
+    "hide_suffix": false,
+    "target_formats": "SH, BASH, BAT, CMD, PS1, PY, LUA, ELF-исполняемые файлы, EXE (при наличии среды), RUN",
+    "module": "FRun",
+    "kind": "application",
+    "implemented": false
+  },
+  "look": {
+    "name": "Темы оформления ОС",
+    "icon": "formats-look",
+    "policy": "import",
+    "hide_suffix": true,
+    "target_formats": "Собственный контейнер темы; импорт внешней темы только через адаптер",
+    "module": "FLook",
+    "kind": "handler",
+    "implemented": false
+  },
+  "app": {
+    "name": "Установочный файл",
+    "icon": "formats-app",
+    "policy": "direct",
+    "hide_suffix": true,
+    "target_formats": "DEB, RPM, MSI, MSIX, APK (Android/Alpine различать), SNAP, FLATPAK, PKG.TAR.ZST, PKG.TAR.XZ, FLATPAKREF, FLATPAKREPO, RUN (установщик)",
+    "module": "FInstall",
+    "kind": "application",
+    "implemented": false
+  },
+  "tim": {
+    "name": "Неизвестный тип",
+    "icon": "formats-tim",
+    "policy": "direct",
+    "hide_suffix": true,
+    "target_formats": "Неопознанные данные и нераспознанные файлы без расширения",
+    "module": "FUnknown",
+    "kind": "application",
+    "implemented": false
+  },
+  "yrl": {
+    "name": "Ярлык/ссылка на файл",
+    "icon": "formats-yrl",
+    "policy": "import",
+    "hide_suffix": true,
+    "target_formats": "Пользовательские .desktop, .lnk, .url и ссылки на файлы/приложения",
+    "module": "FLink",
+    "kind": "handler",
+    "implemented": false
+  },
+  "txt": {
+    "name": "Текст",
+    "icon": "formats-txt",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "TXT, MD, RTF, Markdown, текст без расширения; LOG — только чтение существующего текстового файла, без миграции категории логов",
+    "module": "FText",
+    "kind": "application",
+    "implemented": false
+  },
+  "art": {
+    "name": "Фотография/изображение",
+    "icon": "formats-art",
+    "policy": "direct",
+    "hide_suffix": false,
+    "target_formats": "PNG, JPG, JPEG, WEBP, BMP, HEIC, HEIF, TIFF, AVIF, GIF, SVG, RAW (DNG, CR2, CR3, NEF, ARW и др.)",
+    "module": "FImage",
+    "kind": "application",
+    "implemented": false
+  },
+  "font": {
+    "name": "Шрифт",
+    "icon": "formats-font",
+    "policy": "import",
+    "hide_suffix": false,
+    "target_formats": "TTF, OTF, TTC, OTC, WOFF, WOFF2, BDF, PCF",
+    "module": "FFont",
+    "kind": "application",
+    "implemented": false
+  },
+  "tabl": {
+    "name": "Таблицы",
+    "policy": "direct",
+    "hide_suffix": false,
+    "module": "FTable",
+    "kind": "application",
+    "implemented": false
+  },
+  "book": {
+    "name": "Электронные книги",
+    "policy": "direct",
+    "hide_suffix": false,
+    "module": "FBook",
+    "kind": "application",
+    "implemented": false
+  }
+}

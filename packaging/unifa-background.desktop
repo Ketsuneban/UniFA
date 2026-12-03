@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=UniFA background service
+Exec=/usr/bin/systemctl --user start unifa.service
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

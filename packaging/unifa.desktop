@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=UniFA
+Comment=Работа с файлами
+Exec=/usr/bin/unifa gui %F
+Terminal=false
+Icon=accessories-text-editor
+Categories=Utility;
