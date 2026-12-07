@@ -1,0 +1,26 @@
+id,implementation,component
+S18.01,verified,browser settings
+S18.02,verified,local provider
+S18.03,verified,format display
+S18.04,partial,start directory
+S18.05,partial,GTK layout
+S18.06,not_implemented,per-folder profile
+S18.07,partial,GTK notebook
+S18.08,partial,metadata
+S18.09,partial,metadata
+S18.10,verified,favorites
+S18.11,verified,local journal
+S18.12,not_implemented,retention
+S18.13,partial,local trash
+S18.14,not_implemented,trash quota
+S18.15,partial,copy conflicts
+S18.16,partial,"local passive preview, Soot Opener later"
+S18.17,not_implemented,cache settings
+S18.18,not_implemented,index settings
+S18.19,not_implemented,cloud
+S18.20,not_implemented,cloud
+S18.21,partial,cancellation
+S18.22,partial,SHA-256
+S18.23,external_dependency,DAX
+S18.24,partial,local volume
+S18.25,partial,"descriptor checks, Tallow/DAX later"

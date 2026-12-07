@@ -1,6 +1,8 @@
 import json
 import os
 from pathlib import Path
+
+from unifa.api import call, RemoteError
 import socket
 import subprocess
 import sys
@@ -14,7 +16,12 @@ class ServiceTests(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         with tempfile.TemporaryDirectory() as temporary:
             runtime = Path(temporary)
-            environment = dict(os.environ, XDG_RUNTIME_DIR=str(runtime))
+            profile = runtime / "profile"
+            profile.mkdir(mode=0o700)
+            target = profile / "fixture.txt"
+            target.write_bytes((root / "LICENSE").read_bytes())
+            environment = dict(os.environ, XDG_RUNTIME_DIR=str(runtime),
+                               UNIFA_ROOT=str(profile), UNIFA_STATE=str(runtime / "state"))
 
             def start():
                 process = subprocess.Popen([sys.executable, "-m", "unifa", "serve"],
@@ -37,7 +44,7 @@ class ServiceTests(unittest.TestCase):
                 with socket.socket(socket.AF_UNIX) as connection:
                     connection.settimeout(15)
                     connection.connect(str(runtime / "unifa.sock"))
-                    payload = {"operation": operation, "path": str(root / "LICENSE")}
+                    payload = {"operation": operation, "path": str(target)}
                     connection.sendall(json.dumps(payload).encode() + b"\n")
                     with connection.makefile("rb") as stream:
                         return json.loads(stream.readline())
@@ -46,6 +53,15 @@ class ServiceTests(unittest.TestCase):
             try:
                 self.assertEqual(request("inspect")["result"]["content"], "utf-8")
                 self.assertFalse(request("run")["ok"])
+                address = runtime / "unifa.sock"
+                self.assertEqual(address.stat().st_mode & 0o777, 0o600)
+                self.assertEqual(call("hello", address=address)["version"], 1)
+                self.assertEqual(call("list", {"path": "/", "limit": 1}, address=address)["total"], 1)
+                self.assertEqual(call("create", {"target": "/new"}, address=address)["kind"], "file")
+                with self.assertRaisesRegex(RemoteError, "invalid_request"):
+                    call("stat", {"path": "/", "role": "operator"}, address=address)
+                with self.assertRaisesRegex(RemoteError, "permission_denied"):
+                    call("stat", {"path": "/System/member"}, address=address)
                 process.kill()
                 process.wait()
                 process.stderr.close()

@@ -18,6 +18,19 @@ TOOL_HASHES = {
     "x86_64": "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
     "aarch64": "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158",
 }
+RUNTIME_HASHES = {
+    "x86_64": "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
+    "aarch64": "00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444",
+}
+
+
+def download(url, output, digest):
+    maximum = 32 * 1024 * 1024
+    with urllib.request.urlopen(url, timeout=60) as response:
+        payload = response.read(maximum + 1)
+    if len(payload) > maximum or hashlib.sha256(payload).hexdigest() != digest:
+        raise RuntimeError(f"Контрольная сумма {output.name} не совпадает")
+    output.write_bytes(payload)
 
 
 def build(destination):
@@ -36,7 +49,7 @@ def build(destination):
         (appdir / "unifa.desktop").write_text(
             "[Desktop Entry]\nType=Application\nName=UniFA\nExec=AppRun\nIcon=unifa\nCategories=Utility;\n")
         (appdir / "unifa.svg").write_text(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="#4676c9"/><path d="M20 16v23c0 14 24 14 24 0V16" stroke="white" stroke-width="6" fill="none"/></svg>')
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="#ad172e"/><path d="M20 16v23c0 14 24 14 24 0V16" stroke="white" stroke-width="6" fill="none"/></svg>')
         (appdir / ".DirIcon").symlink_to("unifa.svg")
         launcher = appdir / "AppRun"
         launcher.write_text('''#!/bin/sh
@@ -51,15 +64,16 @@ exec /usr/bin/python3 -m unifa "$@"
         launcher.chmod(0o755)
         tool = temporary / "appimagetool.AppImage"
         url = f"https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-{architecture}.AppImage"
-        with urllib.request.urlopen(url, timeout=60) as response:
-            tool.write_bytes(response.read())
-        if hashlib.sha256(tool.read_bytes()).hexdigest() != TOOL_HASHES[architecture]:
-            raise RuntimeError("Контрольная сумма appimagetool не совпадает")
+        download(url, tool, TOOL_HASHES[architecture])
+        runtime = temporary / "runtime"
+        download(f"https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-{architecture}",
+                 runtime, RUNTIME_HASHES[architecture])
         tool.chmod(0o755)
         subprocess.run([str(tool), "--appimage-extract"], cwd=temporary, check=True, stdout=subprocess.DEVNULL)
         artifact = destination / f"UniFA-{RELEASE_TAG.removeprefix('v')}-{architecture}.AppImage"
         environment = dict(os.environ, ARCH=architecture)
-        subprocess.run([str(temporary / "squashfs-root/AppRun"), str(appdir), str(artifact)],
+        subprocess.run([str(temporary / "squashfs-root/AppRun"), "--runtime-file", str(runtime),
+                        str(appdir), str(artifact)],
                        env=environment, check=True)
     print(artifact)
 

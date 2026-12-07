@@ -1,4 +1,4 @@
-name: Test, build and release UniFA
+name: Test and build UniFA
 on:
   push:
   pull_request:
@@ -11,79 +11,67 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 20
+    env:
+      GSETTINGS_BACKEND: memory
+      GDK_BACKEND: x11
     steps:
-      - uses: actions/checkout@v4
-      - name: Install test dependencies
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 librsvg2-common shared-mime-info desktop-file-utils xvfb ffmpeg xorriso fonts-dejavu-core linux-headers-generic build-essential
-      - name: Test core, integration, and native GUI
-        run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
-      - name: Build deb and AppImage
-        run: /usr/bin/python3 packaging/build_deb.py dist
-      - name: Build portable image
-        run: /usr/bin/python3 packaging/build_appimage.py dist
-      - name: Build all category samples
-        run: /usr/bin/python3 packaging/build_samples.py dist
-      - name: Install and verify package entry point
+          sudo apt-get install -y python3-gi python3-pil python3-tk libseccomp2 gir1.2-gtk-3.0 shared-mime-info desktop-file-utils xvfb xauth
+      - name: Check and test
         run: |
-          sudo apt-get install -y ./dist/*.deb
-          /usr/bin/unifa --version
-          /usr/bin/unifa inspect LICENSE
-          systemd-analyze verify packaging/unifa.service
-          image=$(realpath dist/*.AppImage)
+          /usr/bin/python3 -m compileall -q unifa tests packaging
+          xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Build development artifacts and record provenance
+        run: |
+          mkdir -p dist
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          /usr/bin/python3 packaging/build_deb.py dist
+          /usr/bin/python3 packaging/build_reserve.py dist/UniFA-reserve.tar.gz
+          /usr/bin/python3 packaging/build_appimage.py dist
+          git archive --format=tar.gz --prefix=UniFA/ -o dist/UniFA-source.tar.gz HEAD
+          /usr/bin/python3 packaging/sbom.py dist/UniFA.spdx.json
+          git rev-parse HEAD > dist/COMMIT
+          git ls-files > dist/SOURCE-MANIFEST.txt
+          dpkg-query -W python3 python3-gi python3-pil python3-tk libseccomp2 gir1.2-gtk-3.0 > dist/DEPENDENCIES.txt
+      - name: Verify package entry points on isolated test fixtures
+        run: |
+          sandbox="$(mktemp -d)"
+          export UNIFA_ROOT="$sandbox/root" UNIFA_STATE="$sandbox/state"
+          mkdir -m 700 "$UNIFA_ROOT"
+          cp LICENSE "$UNIFA_ROOT/"
+          dpkg-deb -x dist/*.deb "$sandbox/deb"
+          "$sandbox/deb/usr/bin/unifa" --version
+          "$sandbox/deb/usr/bin/unifa" inspect "$UNIFA_ROOT/LICENSE"
+          "$sandbox/deb/usr/bin/unifa-reserve" --help
+          tar -xf dist/UniFA-reserve.tar.gz -C "$sandbox"
+          "$sandbox/UniFA-reserve/unifa-reserve" --help
+          image="$(realpath dist/*.AppImage)"
           "$image" --appimage-extract-and-run --version
-          "$image" --appimage-extract-and-run inspect LICENSE
-          set +e
-          timeout 5s xvfb-run -a /usr/bin/unifa gui
-          result=$?
-          set -e
-          test "$result" -eq 124
-          set +e
-          timeout 5s xvfb-run -a "$image" --appimage-extract-and-run gui
-          result=$?
-          set -e
-          test "$result" -eq 124
+          "$image" --appimage-extract-and-run inspect "$UNIFA_ROOT/LICENSE"
+          expect_window() {
+            local result=0
+            timeout --kill-after=2s 5s xvfb-run -a "$@" || result=$?
+            test "$result" -eq 124
+          }
+          expect_window "$sandbox/deb/usr/bin/unifa" gui
+          expect_window "$image" --appimage-extract-and-run gui
+          expect_window "$sandbox/UniFA-reserve/unifa-reserve" --graphical
+          xvfb-run -a -s '-screen 0 1440x900x24' /usr/bin/python3 packaging/capture_ui.py "$sandbox/screenshots"
+          /usr/bin/python3 -m zipfile -c dist/UniFA-screenshots.zip "$sandbox/screenshots/"*.png
+          packages=(dist/*.deb)
+          sudo apt-get install -y --no-install-recommends "./${packages[0]}"
+          /usr/bin/unifa --version
+          /usr/bin/unifa-reserve --help > /dev/null
+          sudo apt-get remove -y unifa
+          test ! -e /usr/bin/unifa
           cd dist
-          sha256sum *.deb *.AppImage *.zip > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+          sha256sum *.deb *.AppImage *.tar.gz *.zip COMMIT SOURCE-MANIFEST.txt DEPENDENCIES.txt UniFA.spdx.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-build-${{ matrix.runner }}
           path: dist/
-  release:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: verified-build-*
-          path: release-files
-          merge-multiple: true
-      - name: Assemble verified release
-        run: |
-          git archive --format=tar.gz --prefix=UniFA/ -o release-files/UniFA-source.tar.gz HEAD
-          cp LICENSE release-files/LICENSE
-          cd release-files
-          sha256sum *.deb *.AppImage *.zip *.tar.gz LICENSE > SHA256SUMS
-      - name: Upload, verify and publish first release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$(/usr/bin/python3 -c 'from unifa import RELEASE_TAG; print(RELEASE_TAG)')
-          if gh release view "$tag" --json isDraft --jq .isDraft > release-state.txt 2>/dev/null; then
-            test "$(cat release-state.txt)" = true
-          else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --title 'UniFA 0.1-3D:26 — ранняя версия' --notes-file RELEASE_NOTES.md
-          fi
-          gh release upload "$tag" release-files/* --clobber
-          mkdir verify-upload
-          gh release download "$tag" --dir verify-upload
-          cd verify-upload
-          sha256sum --strict -c SHA256SUMS
-          cd ..
-          gh release edit "$tag" --draft=false --prerelease=true
