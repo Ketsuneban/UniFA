@@ -48,7 +48,7 @@ def build(destination):
             f"Architecture: {architecture}\n"
             "Maintainer: UniFA contributors <noreply@github.com>\n"
             "Depends: python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0, python3-pil, libseccomp2\n"
-            "Suggests: python3-tk\n"
+            "Suggests: python3-tk, shared-mime-info, desktop-file-utils\n"
             "Section: utils\nPriority: optional\n"
             "Description: UniFA standalone file manager and reserve interface\n"
             " Includes the GTK desktop, local CLI, private service and reserve client.\n")

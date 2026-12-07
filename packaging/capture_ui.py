@@ -124,17 +124,25 @@ def main():
                 window.apply_theme()
                 window.toggle_inspector()
 
+                dialog_error = []
+
                 def capture_dialog():
                     candidates = [child for child in Gtk.Window.list_toplevels()
                                   if isinstance(child, Gtk.Dialog) and child.get_visible()]
                     if not candidates:
                         return True
-                    capture(candidates[0], output / "06-settings.png")
-                    candidates[0].response(Gtk.ResponseType.CANCEL)
+                    try:
+                        capture(candidates[0], output / "06-settings.png")
+                    except RuntimeError as error:
+                        dialog_error.append(error)
+                    finally:
+                        candidates[0].response(Gtk.ResponseType.CANCEL)
                     return False
 
                 GLib.timeout_add(850, capture_dialog)
                 window.settings_dialog()
+                if dialog_error:
+                    raise dialog_error[0]
                 window.go("jobs")
                 wait(lambda: len(window.tab().entries) > 6)
                 capture(window, output / "07-operations.png")

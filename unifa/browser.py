@@ -97,6 +97,7 @@ class Tab(Gtk.Box):
         self.position = 0
         self.query = ""
         self.recursive = True
+        self.filters = {}
         self.generation = 0
         self.cancel = threading.Event()
         self.entries = []
@@ -117,6 +118,11 @@ class Tab(Gtk.Box):
             col = Gtk.TreeViewColumn(label, Gtk.CellRendererText(), text=index)
             col.set_resizable(True)
             self.tree.append_column(col)
+        self.location_column = Gtk.TreeViewColumn("Расположение", Gtk.CellRendererText(ellipsize=3))
+        self.location_column.set_cell_data_func(
+            self.location_column.get_cells()[0], self.result_location)
+        self.location_column.set_min_width(95)
+        self.tree.append_column(self.location_column)
         self.gallery = Gtk.IconView.new_with_model(self.list)
         self.gallery.set_selection_mode(Gtk.SelectionMode.MULTIPLE)
         image = Gtk.CellRendererPixbuf(stock_size=Gtk.IconSize.DIALOG)
@@ -141,6 +147,10 @@ class Tab(Gtk.Box):
         self.gallery.connect("selection-changed", self.selection)
         for view in (self.tree, self.gallery):
             view.connect("button-press-event", self.menu)
+
+    def result_location(self, _column, renderer, model, item, _data=None):
+        entry = self.entries[model[item][0]]
+        renderer.set_property("text", formats.safe_label(str(PurePosixPath(entry["path"]).parent)))
 
     @staticmethod
     def gallery_icon(_layout, renderer, model, item):
@@ -180,8 +190,10 @@ class Tab(Gtk.Box):
         self.rows_drawn = 0
         self.render_settings = settings
         virtual = self.path in VIRTUAL
+        searching = bool(self.query or self.filters)
+        self.location_column.set_visible(searching)
         name = PurePosixPath(self.path).name.casefold()
-        gallery = not virtual and (settings["view"] == "gallery" or
+        gallery = not virtual and not searching and (settings["view"] == "gallery" or
                                    settings["view"] == "auto" and name in SPECIAL)
         self.stack.set_visible_child_name("gallery" if gallery else "list")
         self.gallery.set_item_width(max(132, settings["icon_size"] * 2 + 25))
@@ -266,7 +278,7 @@ class Window(Gtk.ApplicationWindow):
         self.search = Gtk.SearchEntry(placeholder_text="Поиск по имени")
         self.search.set_width_chars(21)
         self.search.connect("activate", lambda entry: self.find(entry.get_text()))
-        self.search.connect("stop-search", lambda *_: self.find(""))
+        self.search.connect("stop-search", self.stop_search)
         navigation.pack_start(self.search, False, False, 0)
         scope_button = Gtk.MenuButton(tooltip_text="Область поиска")
         scope_button.add(Gtk.Image.new_from_icon_name("edit-find-symbolic", Gtk.IconSize.BUTTON))
@@ -275,6 +287,9 @@ class Window(Gtk.ApplicationWindow):
             item = Gtk.MenuItem(label=label)
             item.connect("activate", lambda _, recursive=recursive: self.set_scope(recursive))
             scope.append(item)
+        item = Gtk.MenuItem(label="Фильтры поиска…")
+        item.connect("activate", lambda *_: self.search_filters())
+        scope.append(item)
         scope.show_all()
         scope_button.set_popup(scope)
         navigation.pack_start(scope_button, False, False, 0)
@@ -459,7 +474,7 @@ class Window(Gtk.ApplicationWindow):
 
     def go(self, path):
         tab = self.tab()
-        if tab.path == path and not tab.query:
+        if tab.path == path and not tab.query and not tab.filters:
             self.refresh()
             return
         tab.history[tab.position + 1:] = [path]
@@ -467,7 +482,7 @@ class Window(Gtk.ApplicationWindow):
         self.visit(tab, path)
 
     def visit(self, tab, path):
-        tab.path, tab.query = path, ""
+        tab.path, tab.query, tab.filters = path, "", {}
         tab.caption.set_text(self.title_for(path))
         self.sync_navigation(tab)
         self.load(tab)
@@ -493,12 +508,73 @@ class Window(Gtk.ApplicationWindow):
         tab.query = query
         self.load(tab)
 
+    def stop_search(self, *_):
+        self.tab().filters = {}
+        self.find("")
+
+    def search_filters(self):
+        tab = self.tab()
+        search_text = self.search.get_text()
+        if tab.path in VIRTUAL:
+            self.go("/")
+            self.search.set_text(search_text)
+        dialog = Gtk.Dialog(title="Фильтры поиска", transient_for=self, modal=True)
+        dialog.add_button("Отмена", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Найти", Gtk.ResponseType.OK)
+        rows = Gtk.Grid(row_spacing=10, column_spacing=18, margin=18)
+        fields = {}
+        for index, (key, label) in enumerate((
+                ("extension", "Расширение"), ("category", "Тип"), ("tag", "Тег"),
+                ("color", "Цвет метки"), ("min_bytes", "Минимум (байт)"), ("max_bytes", "Максимум (байт)"),
+                ("modified_after_ns", "Изменён после (ГГГГ-ММ-ДД)"),
+                ("modified_before_ns", "Изменён до (ГГГГ-ММ-ДД)"))):
+            if key in {"category", "color"}:
+                field = Gtk.ComboBoxText()
+                field.append("", "Все")
+                candidates = ({name: KINDS.get(name, name.upper()) for name in formats.TYPES}
+                              if key == "category" else {"red": "Красный", "orange": "Оранжевый",
+                                                        "green": "Зелёный", "blue": "Синий",
+                                                        "purple": "Фиолетовый"})
+                for value, name in candidates.items():
+                    field.append(value, name)
+                field.set_active_id(tab.filters.get(key, ""))
+                reader = field.get_active_id
+            else:
+                value = tab.filters.get(key, "")
+                if value and key.startswith("modified_"):
+                    value = datetime.fromtimestamp(value / 1e9).date().isoformat()
+                field = Gtk.Entry(text=str(value), hexpand=True)
+                reader = field.get_text
+            fields[key] = reader
+            field.get_accessible().set_name(label)
+            rows.attach(Gtk.Label(label=label, xalign=0), 0, index, 1, 1)
+            rows.attach(field, 1, index, 1, 1)
+        dialog.get_content_area().add(rows)
+        dialog.show_all()
+        accepted = dialog.run() == Gtk.ResponseType.OK
+        raw = {key: (reader() or "").strip() for key, reader in fields.items()}
+        dialog.destroy()
+        if not accepted:
+            return
+        filters = {key: value for key, value in raw.items() if value}
+        try:
+            for key, value in filters.items():
+                if key in {"min_bytes", "max_bytes"}:
+                    filters[key] = int(value)
+                if key.startswith("modified_"):
+                    filters[key] = int(datetime.strptime(value, "%Y-%m-%d").timestamp()) * 10 ** 9
+        except ValueError:
+            self.notify("Проверьте значения полей даты и размера")
+            return
+        tab.filters = filters
+        self.find(search_text)
+
     def set_scope(self, recursive):
         query = self.search.get_text()
         if recursive is None:
             self.go("/")
         self.tab().recursive = recursive is not False
-        if query:
+        if query or self.tab().filters:
             self.search.set_text(query)
             self.find(query)
 
@@ -515,6 +591,7 @@ class Window(Gtk.ApplicationWindow):
         path, query, cancel = tab.path, tab.query, tab.cancel
         settings = self.settings.copy()
         recursive = tab.recursive
+        filters = tab.filters.copy()
         manager = self.manager
 
         def read():
@@ -540,8 +617,8 @@ class Window(Gtk.ApplicationWindow):
                 return [{"kind": "job", "path": "", "name": row["source"] or row["destination"] or row["id"],
                          "type": row["operation"] + " · " + row["state"], "modified_ns": row["updated"]}
                         for row in manager.jobs()]
-            if query:
-                return manager.search(path, query, recursive=recursive, cancel=cancel)
+            if query or filters:
+                return manager.search(path, query, recursive=recursive, filters=filters, cancel=cancel)
             return manager.list(path, sort=settings["sort"], cancel=cancel)
 
         def publish(result, error):
@@ -560,7 +637,7 @@ class Window(Gtk.ApplicationWindow):
                     if not result:
                         window.status.set_text({"home": "Избранное и недавние файлы появятся здесь",
                                                 "trash": "Корзина пуста", "jobs": "Нет операций"}.get(
-                                                    path, "Совпадений нет" if query else "Папка пуста"))
+                                                    path, "Совпадений нет" if query or filters else "Папка пуста"))
 
         self.application.submit(read, publish)
 

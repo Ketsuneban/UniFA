@@ -94,11 +94,13 @@ class FileManager:
         entries.sort(key=lambda e: (e["kind"] != "folder", key(e), e["name"]))
         return entries
 
-    def search(self, path, query, *, recursive=True, limit=500, cancel=None):
-        if not isinstance(query, str) or not query or len(query) > 256:
-            raise ValueError("Введите от 1 до 256 символов")
+    def search(self, path, query="", *, recursive=True, limit=500, filters=None, cancel=None):
+        filters = {} if filters is None else filters
+        if not isinstance(query, str) or len(query) > 256 or not (query or filters):
+            raise ValueError("Введите запрос или задайте фильтр")
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError("Лимит результатов от 1 до 1000")
+        predicate = self.search_filter(filters)
         query = query.casefold()
         hidden = self.settings()["hidden"]
         check = Checkpoint(cancel)
@@ -110,7 +112,7 @@ class FileManager:
             try:
                 for entry in self.root.iter_directory(directory, hidden=hidden):
                     check()
-                    if query in entry["name"].casefold():
+                    if query in entry["name"].casefold() and predicate(entry):
                         result.append(entry)
                         if len(result) == limit:
                             return result
@@ -120,6 +122,49 @@ class FileManager:
                 if directory == path:
                     raise
         return result
+
+    def search_filter(self, filters):
+        from .formats import TYPES, category
+
+        numeric = {"min_bytes", "max_bytes", "modified_after_ns", "modified_before_ns"}
+        strings = {"extension", "category", "tag", "color"}
+        if not isinstance(filters, dict) or not filters.keys() <= numeric | strings:
+            raise ValueError("Неизвестный фильтр")
+        for key, value in filters.items():
+            if key in numeric:
+                lower_bound = -(2 ** 63) if key.startswith("modified_") else 0
+                if type(value) is not int or not lower_bound <= value < 2 ** 63:
+                    raise ValueError("Некорректная числовая граница")
+            if key in strings and (not isinstance(value, str) or not 1 <= len(value) <= 64
+                                   or not value.isprintable()):
+                raise ValueError("Некорректный текстовый фильтр")
+        selected_type = filters.get("category")
+        if selected_type is not None and selected_type not in TYPES:
+            raise ValueError("Неизвестная категория")
+        tag, color = filters.get("tag"), filters.get("color")
+        matches = None
+        if tag or color:
+            rows = self.profile.rows(
+                "SELECT path,object_id,tags FROM objects WHERE (? IS NULL OR color=?)", (color, color))
+            matches = {(row["path"], row["object_id"]) for row in rows
+                       if tag is None or tag in json.loads(row["tags"])}
+        extension = filters.get("extension", "").casefold().lstrip(".")
+        min_bytes, max_bytes = filters.get("min_bytes", 0), filters.get("max_bytes", 2 ** 63 - 1)
+        file_only = bool({"min_bytes", "max_bytes"} & filters.keys())
+        after = filters.get("modified_after_ns", -(2 ** 63))
+        before = filters.get("modified_before_ns", 2 ** 63 - 1)
+        if min_bytes > max_bytes or after > before:
+            raise ValueError("Пределы диапазона перепутаны")
+
+        def accepts(entry):
+            return ((not extension or PurePosixPath(entry["name"]).suffix.casefold() == "." + extension)
+                    and (not selected_type or category(entry["name"], entry["kind"] == "folder") == selected_type)
+                    and (matches is None or (encoded(entry["path"]), entry["id"]) in matches)
+                    and (not file_only or entry["kind"] == "file")
+                    and min_bytes <= entry["size"] <= max_bytes
+                    and after <= entry["modified_ns"] <= before)
+
+        return accepts
 
     @contextmanager
     def job(self, operation, source, destination, check):

@@ -203,3 +203,15 @@ with FileManager(sys.argv[1], state=sys.argv[2]) as manager:
                 self.manager.rename_batch("/", swap)
         self.assertEqual((a.read_text(), b.read_text()), ("B", "A"))
         self.assertEqual(list((self.root / ".unifa-stage").iterdir()), [])
+
+    def test_scoped_search_filters(self):
+        self.manager.create("/Documents", directory=True)
+        (self.root / "Documents/attic.md").write_text("12345")
+        (self.root / "Documents/attic.txt").write_text("ABCDEFG")
+        self.manager.set_metadata("/Documents/attic.md", ["release"], "blue", False)
+        result = self.manager.search("/", filters={"extension": "md", "min_bytes": 4,
+                                                   "max_bytes": 6, "tag": "release", "color": "blue"})
+        self.assertEqual([x["name"] for x in result], ["attic.md"])
+        self.assertEqual(self.manager.search("/", filters={"category": "txt"}, recursive=False), [])
+        with self.assertRaises(ValueError):
+            self.manager.search("/", "attic", filters={"max_bytes": 1, "min_bytes": 9})

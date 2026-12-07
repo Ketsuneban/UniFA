@@ -20,7 +20,7 @@ METHODS = {
     "get_job_plan": ({"job"}, set()),
     "clear_recent": (set(), set()),
     "compare": ({"left", "right"}, {"verify", "limit"}),
-    "stat": ({"path"}, set()), "search": ({"path", "query"}, {"recursive", "limit"}),
+    "stat": ({"path"}, set()), "search": ({"path"}, {"query", "recursive", "limit", "filters"}),
     "create": ({"target"}, {"directory"}), "copy": ({"source", "target"}, {"conflict"}),
     "move": ({"source", "target"}, set()), "trash": ({"path"}, set()),
     "trash_items": (set(), set()), "restore": ({"item"}, {"target"}),
@@ -53,7 +53,7 @@ def checked_arguments(method, params):
         booleans.add("directory")
     numbers = {"offset", "limit"}
     for key, value in params.items():
-        if key in {"value", "mappings"}:
+        if key in {"value", "mappings", "filters"}:
             continue
         if key in booleans:
             if type(value) is not bool:

@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-gi python3-pil python3-tk libseccomp2 gir1.2-gtk-3.0 xvfb xauth
+          sudo apt-get install -y python3-gi python3-pil python3-tk libseccomp2 gir1.2-gtk-3.0 shared-mime-info desktop-file-utils xvfb xauth
       - name: Check and test
         run: |
           /usr/bin/python3 -m compileall -q unifa tests packaging
@@ -51,8 +51,18 @@ jobs:
           image="$(realpath dist/*.AppImage)"
           "$image" --appimage-extract-and-run --version
           "$image" --appimage-extract-and-run inspect "$UNIFA_ROOT/LICENSE"
+          expect_window() {
+            local result=0
+            timeout --kill-after=2s 5s xvfb-run -a "$@" || result=$?
+            test "$result" -eq 124
+          }
+          expect_window "$sandbox/deb/usr/bin/unifa" gui
+          expect_window "$image" --appimage-extract-and-run gui
+          expect_window "$sandbox/UniFA-reserve/unifa-reserve" --graphical
+          xvfb-run -a -s '-screen 0 1440x900x24' /usr/bin/python3 packaging/capture_ui.py "$sandbox/screenshots"
+          /usr/bin/python3 -m zipfile -c dist/UniFA-screenshots.zip "$sandbox/screenshots/"*.png
           cd dist
-          sha256sum *.deb *.AppImage *.tar.gz COMMIT SOURCE-MANIFEST.txt DEPENDENCIES.txt > SHA256SUMS
+          sha256sum *.deb *.AppImage *.tar.gz *.zip COMMIT SOURCE-MANIFEST.txt DEPENDENCIES.txt > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

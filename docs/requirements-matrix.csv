@@ -175,19 +175,19 @@ F07.32,accepted,D-008,not_implemented,,
 F08.01,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
 F08.02,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
 F08.03,accepted,D-008,partial,local/files,tests/test_files.py; local subset
-F08.04,accepted,D-008,not_implemented,,
-F08.05,accepted,D-008,not_implemented,,
-F08.06,accepted,D-008,not_implemented,,
-F08.07,accepted,D-008,not_implemented,,
-F08.08,accepted,D-008,not_implemented,,
-F08.09,accepted,D-008,not_implemented,,
-F08.10,accepted,D-008,not_implemented,,
+F08.04,accepted,D-008,verified,files/search,tests/test_files.py:FileOperations.test_scoped_search_filters
+F08.05,accepted,D-008,partial,files/search,Type from registry; magic separate
+F08.06,accepted,D-008,verified,files/search,tests/test_files.py:FileOperations.test_scoped_search_filters
+F08.07,accepted,D-008,verified,files/search,tests/test_files.py:FileOperations.test_scoped_search_filters
+F08.08,accepted,D-008,verified,files/search,tests/test_files.py:FileOperations.test_scoped_search_filters
+F08.09,accepted,D-008,verified,files/search,tests/test_files.py:FileOperations.test_scoped_search_filters
+F08.10,accepted,D-008,partial,files/search,Directory or recursive scope
 F08.11,accepted,D-008,not_implemented,,
 F08.12,accepted,D-008,not_implemented,,
 F08.13,accepted,D-008,not_implemented,,
 F08.14,accepted,D-008,not_implemented,,
 F08.15,accepted,D-008,not_implemented,,
-F08.16,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F08.16,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
 F08.17,accepted,D-008,partial,local/files,tests/test_files.py; local subset
 F08.18,accepted,D-008,not_implemented,,
 F08.19,accepted,D-008,not_implemented,,

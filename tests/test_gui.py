@@ -59,6 +59,7 @@ class GuiTests(unittest.TestCase):
                     window.search.emit("activate")
                     wait_until(lambda: len(window.tab().entries) == 2 and
                                all(entry["name"] == "notes.txt" for entry in window.tab().entries))
+                    self.assertTrue(window.tab().location_column.get_visible())
                     other = app.window("/Photos")
                     try:
                         self.assertEqual(len(app.get_windows()), 2)
