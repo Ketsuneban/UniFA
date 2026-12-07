@@ -1,6 +1,6 @@
 """UniFA file core, licensed under MIT."""
 
-DISPLAY_VERSION = "0.1-3D:26"
-RELEASE_TAG = "v0.1-3D-26"
-PACKAGE_VERSION = "0.1.20261203"
+DISPLAY_VERSION = "0.2.0-dev"
+RELEASE_TAG = "v0.2.0-dev"
+PACKAGE_VERSION = "0.2.0~dev1"
 SCHEMA_VERSION = 1

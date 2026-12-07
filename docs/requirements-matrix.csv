@@ -1,0 +1,434 @@
+id,decision,source,implementation,component,evidence
+F01.01,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F01.02,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F01.03,accepted,D-008,implemented_unverified,browser,
+F01.04,accepted,D-008,implemented_unverified,browser,
+F01.05,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F01.06,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F01.07,accepted,D-008,implemented_unverified,browser,
+F01.08,accepted,D-008,implemented_unverified,browser,
+F01.09,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F01.10,accepted,D-008,implemented_unverified,browser,
+F01.11,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F01.12,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F01.13,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F01.14,accepted,D-008,implemented_unverified,browser,
+F01.15,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F01.16,accepted,D-008,implemented_unverified,browser,
+F01.17,accepted,D-008,implemented_unverified,browser,
+F01.18,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F01.19,rejected,D-008,not_applicable,,
+F01.20,accepted,D-008,not_implemented,,
+F02.01,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F02.02,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F02.03,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F02.04,accepted,D-008,implemented_unverified,browser,
+F02.05,accepted,D-008,implemented_unverified,browser,
+F02.06,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F02.07,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F02.08,accepted,D-008,implemented_unverified,browser,
+F02.09,accepted,D-008,implemented_unverified,browser,
+F02.10,accepted,D-008,implemented_unverified,browser,
+F02.11,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F02.12,accepted,D-008,not_implemented,,
+F02.13,accepted,D-008,not_implemented,,
+F02.14,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F02.15,accepted,D-008,not_implemented,,
+F02.16,accepted,D-008,not_implemented,,
+F02.17,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F02.18,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F02.19,accepted,D-008,implemented_unverified,browser,
+F02.20,rejected,D-008,not_applicable,,
+F03.01,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.02,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.03,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.04,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.05,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F03.06,accepted,D-008,not_implemented,,
+F03.07,accepted,D-008,implemented_unverified,browser,
+F03.08,accepted,D-008,implemented_unverified,browser,
+F03.09,accepted,D-008,implemented_unverified,browser,
+F03.10,accepted,D-008,implemented_unverified,browser,
+F03.11,accepted,D-008,implemented_unverified,browser,
+F03.12,accepted,D-008,implemented_unverified,browser,
+F03.13,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.14,accepted,D-008,partial,formats/thumbnails,PNG/JPEG thumbnail subset
+F03.15,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F03.16,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F03.17,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.18,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.19,accepted,D-008,implemented_unverified,browser,
+F03.20,accepted,D-008,not_implemented,,
+F03.21,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.22,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F03.23,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F04.01,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.02,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.03,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.04,accepted,D-008,not_implemented,,
+F04.05,accepted,D-008,not_implemented,,
+F04.06,accepted,D-008,not_implemented,,
+F04.07,accepted,D-008,not_implemented,,
+F04.08,accepted,D-008,not_implemented,,
+F04.09,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.10,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.11,accepted,D-008,not_implemented,,
+F04.12,accepted,D-008,not_implemented,,
+F04.13,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.14,accepted,D-008,not_implemented,,
+F04.15,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F04.16,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.17,accepted,D-008,not_implemented,,
+F04.18,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F04.19,accepted,D-008,implemented_unverified,browser,
+F04.20,accepted,D-008,not_implemented,,
+F05.01,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.02,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.03,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F05.04,accepted,D-008,not_implemented,,
+F05.05,accepted,D-008,implemented_unverified,browser,
+F05.06,accepted,D-008,not_implemented,,
+F05.07,accepted,D-008,implemented_unverified,browser,
+F05.08,accepted,D-008,implemented_unverified,browser,
+F05.09,accepted,D-008,not_implemented,,
+F05.10,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.11,accepted,D-008,not_implemented,,
+F05.12,accepted,D-008,not_implemented,,
+F05.13,accepted,D-008,not_implemented,,
+F05.14,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.15,accepted,D-008,not_implemented,,
+F05.16,accepted,D-008,not_implemented,,
+F05.17,accepted,D-008,not_implemented,,
+F05.18,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F05.19,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.20,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F05.21,accepted,D-008,not_implemented,,
+F05.22,accepted,D-008,not_implemented,,
+F05.23,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F05.24,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.25,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F05.26,accepted,D-008,not_implemented,,
+F05.27,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F06.01,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F06.02,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F06.03,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F06.04,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.05,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.06,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.07,accepted,D-008,implemented_unverified,browser,
+F06.08,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F06.09,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F06.10,accepted,D-008,not_implemented,,
+F06.11,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F06.12,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F06.13,accepted,D-008,not_implemented,,
+F06.14,accepted,D-008,not_implemented,,
+F06.15,accepted,D-008,not_implemented,,
+F06.16,accepted,D-008,implemented_unverified,browser,
+F06.17,accepted,D-008,not_implemented,,
+F06.18,accepted,D-008,not_implemented,,
+F06.19,accepted,D-008,not_implemented,,
+F06.20,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F06.21,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F06.22,accepted,D-008,not_implemented,,
+F06.23,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F06.24,accepted,D-008,implemented_unverified,browser,
+F06.25,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.26,accepted,D-008,implemented_unverified,browser,
+F06.27,accepted,D-008,not_implemented,,
+F06.28,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.29,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F06.30,accepted,D-008,not_implemented,,
+F06.31,accepted,D-008,not_implemented,,
+F07.01,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F07.02,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F07.03,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F07.04,accepted,D-008,not_implemented,,
+F07.05,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F07.06,accepted,D-008,not_implemented,,
+F07.07,accepted,D-008,not_implemented,,
+F07.08,accepted,D-008,not_implemented,,
+F07.09,accepted,D-008,not_implemented,,
+F07.10,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F07.11,accepted,D-008,not_implemented,,
+F07.12,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F07.13,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F07.14,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F07.15,accepted,D-008,not_implemented,,
+F07.16,accepted,D-008,not_implemented,,
+F07.17,accepted,D-008,not_implemented,,
+F07.18,accepted,D-008,not_implemented,,
+F07.19,accepted,D-008,not_implemented,,
+F07.20,accepted,D-008,not_implemented,,
+F07.21,accepted,D-008,not_implemented,,
+F07.22,accepted,D-008,not_implemented,,
+F07.23,accepted,D-008,not_implemented,,
+F07.24,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F07.25,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F07.26,accepted,D-008,not_implemented,,
+F07.27,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F07.28,accepted,D-008,not_implemented,,
+F07.29,accepted,D-008,not_implemented,,
+F07.30,accepted,D-008,implemented_unverified,browser,
+F07.31,accepted,D-008,not_implemented,,
+F07.32,accepted,D-008,not_implemented,,
+F08.01,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F08.02,accepted,D-008,verified,browser,tests/test_gui.py:GuiTests.test_tab_navigation_gallery_and_real_file_operations
+F08.03,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F08.04,accepted,D-008,not_implemented,,
+F08.05,accepted,D-008,not_implemented,,
+F08.06,accepted,D-008,not_implemented,,
+F08.07,accepted,D-008,not_implemented,,
+F08.08,accepted,D-008,not_implemented,,
+F08.09,accepted,D-008,not_implemented,,
+F08.10,accepted,D-008,not_implemented,,
+F08.11,accepted,D-008,not_implemented,,
+F08.12,accepted,D-008,not_implemented,,
+F08.13,accepted,D-008,not_implemented,,
+F08.14,accepted,D-008,not_implemented,,
+F08.15,accepted,D-008,not_implemented,,
+F08.16,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F08.17,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F08.18,accepted,D-008,not_implemented,,
+F08.19,accepted,D-008,not_implemented,,
+F08.20,accepted,D-008,not_implemented,,
+F08.21,accepted,D-008,not_implemented,,
+F08.22,accepted,D-008,not_implemented,,
+F09.01,accepted,D-008,not_implemented,,
+F09.02,accepted,D-008,not_implemented,,
+F09.03,accepted,D-008,not_implemented,,
+F09.04,accepted,D-008,not_implemented,,
+F09.05,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F09.06,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.07,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.08,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.09,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.10,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.11,accepted,D-008,not_implemented,,
+F09.12,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F09.13,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F09.14,accepted,D-008,not_implemented,,
+F09.15,accepted,D-008,not_implemented,,
+F09.16,accepted,D-008,not_implemented,,
+F09.17,accepted,D-008,not_implemented,,
+F09.18,accepted,D-008,not_implemented,,
+F09.19,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F10.01,accepted,D-008,not_implemented,,
+F10.02,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F10.03,accepted,D-008,not_implemented,,
+F10.04,accepted,D-008,not_implemented,,
+F10.05,accepted,D-008,not_implemented,,
+F10.06,accepted,D-008,not_implemented,,
+F10.07,accepted,D-008,not_implemented,,
+F10.08,accepted,D-008,not_implemented,,
+F10.09,accepted,D-008,not_implemented,,
+F10.10,accepted,D-008,not_implemented,,
+F10.11,accepted,D-008,not_implemented,,
+F10.12,accepted,D-008,not_implemented,,
+F10.13,accepted,D-008,not_implemented,,
+F10.14,accepted,D-008,not_implemented,,
+F10.15,accepted,D-008,not_implemented,,
+F10.16,accepted,D-008,not_implemented,,
+F10.17,accepted,D-008,not_implemented,,
+F10.18,accepted,D-008,not_implemented,,
+F11.01,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F11.02,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.03,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.04,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F11.05,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.06,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.07,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F11.08,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F11.09,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F11.10,accepted,D-008,verified,formats/thumbnails,tests/test_formats.py:FormatTests
+F11.11,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.12,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F11.13,accepted,D-008,verified,formats/thumbnails,tests/test_formats.py:FormatTests
+F11.14,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.15,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.16,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F11.17,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F11.18,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F11.19,accepted,D-008,not_implemented,,
+F11.20,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F11.21,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F11.22,accepted,D-008,not_implemented,,
+F11.23,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F11.24,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F12.01,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F12.02,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F12.03,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F12.04,accepted,D-008,verified,formats/thumbnails,tests/test_formats.py:FormatTests
+F12.05,accepted,D-008,verified,formats/thumbnails,tests/test_formats.py:FormatTests
+F12.06,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F12.07,accepted,D-008,not_implemented,,
+F12.08,accepted,D-008,not_implemented,,
+F12.09,accepted,D-008,not_implemented,,
+F12.10,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F12.11,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F12.12,accepted,D-008,not_implemented,,
+F12.13,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F12.14,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F12.15,accepted,D-008,not_implemented,,
+F12.16,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F12.17,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F12.18,accepted,D-008,not_implemented,,
+F12.19,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F12.20,accepted,D-008,not_implemented,,
+F12.21,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F12.22,accepted,D-008,not_implemented,,
+F13.01,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F13.02,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.03,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.04,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.05,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.06,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.07,accepted,D-008,not_implemented,,
+F13.08,accepted,D-008,not_implemented,,
+F13.09,accepted,D-008,not_implemented,,
+F13.10,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F13.11,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F13.12,accepted,D-008,not_implemented,,
+F13.13,accepted,D-008,not_implemented,,
+F13.14,accepted,D-008,not_implemented,,
+F13.15,accepted,D-008,external_dependency,TVL or approved provider,docs/provider-contracts.md
+F13.16,accepted,D-008,not_implemented,,
+F14.01,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.02,accepted,D-008; A-001 Soot Opener,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F14.03,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F14.04,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.05,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.06,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.07,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.08,accepted,D-008,not_implemented,,
+F14.09,accepted,D-008,not_implemented,,
+F14.10,accepted,D-008,not_implemented,,
+F14.11,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
+F14.12,accepted,D-008,not_implemented,,
+F14.13,accepted,D-008,not_implemented,,
+F14.14,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F14.15,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F14.16,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F14.17,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F14.18,accepted,D-008,not_implemented,,
+F14.19,accepted,D-008,not_implemented,,
+F15.01,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F15.02,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F15.03,accepted,D-008,implemented_unverified,browser,
+F15.04,superseded,D-008,not_applicable,,
+F15.05,superseded,D-008,not_applicable,,
+F15.06,accepted,D-008,not_implemented,,
+F15.07,accepted,D-008,not_implemented,,
+F15.08,accepted,D-008,not_implemented,,
+F15.09,accepted,D-008,not_implemented,,
+F15.10,conditional_excluded,D-008,not_applicable,,
+F15.11,conditional_excluded,D-008,not_applicable,,
+F15.12,accepted,D-008,not_implemented,,
+F15.13,accepted,D-008,implemented_unverified,browser,
+F15.14,accepted_with_clarification,D-008; выбранный каталог,not_implemented,,
+F15.15,accepted,D-008,not_implemented,,
+F16.01,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F16.02,accepted,D-008,not_implemented,,
+F16.03,accepted,D-008,not_implemented,,
+F16.04,accepted,D-008,not_implemented,,
+F16.05,accepted,D-008,not_implemented,,
+F16.06,accepted,D-008,not_implemented,,
+F16.07,accepted,D-008,not_implemented,,
+F16.08,accepted,D-008,not_implemented,,
+F16.09,accepted,D-008,not_implemented,,
+F16.10,accepted,D-008,not_implemented,,
+F16.11,accepted,D-008,not_implemented,,
+F16.12,accepted,D-008,not_implemented,,
+F16.13,accepted,D-008,not_implemented,,
+F16.14,accepted,D-008,not_implemented,,
+F16.15,accepted,D-008,not_implemented,,
+F17.01,accepted,D-008,not_implemented,,
+F17.02,accepted,D-008,not_implemented,,
+F17.03,accepted,D-008,not_implemented,,
+F17.04,accepted,D-008,not_implemented,,
+F17.05,accepted,D-008,not_implemented,,
+F17.06,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F17.07,accepted,D-008,not_implemented,,
+F17.08,accepted,D-008,not_implemented,,
+F17.09,accepted,D-008,not_implemented,,
+F17.10,accepted,D-008,not_implemented,,
+F17.11,accepted,D-008,not_implemented,,
+F17.12,accepted,D-008,not_implemented,,
+F17.13,accepted,D-008,not_implemented,,
+F17.14,accepted,D-008,external_dependency,Global Fog,docs/future-iommu-integration.md
+F17.15,accepted,D-008,not_implemented,,
+F18.01,accepted,D-008,verified,browser,packaging/capture_ui.py; captured live Xvfb
+F18.02,accepted,D-008,not_implemented,,
+F18.03,accepted,D-008,not_implemented,,
+F18.04,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F18.05,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F18.06,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
+F18.07,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F18.08,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
+F18.09,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F18.10,accepted,D-008,not_implemented,,
+F18.11,accepted,D-008,not_implemented,,
+F18.12,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F18.13,accepted,D-008,not_implemented,,
+F18.14,accepted,D-008,not_implemented,,
+F18.15,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F19.01,accepted,D-008,not_implemented,,
+F19.02,accepted,D-008,not_implemented,,
+F19.03,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F19.04,accepted,D-008,not_implemented,,
+F19.05,accepted,D-008,not_implemented,,
+F19.06,accepted,D-008,implemented_unverified,browser,
+F19.07,accepted,D-008,not_implemented,,
+F19.08,accepted,D-008,not_implemented,,
+F19.09,accepted,D-008,partial,browser,GTK; subset in docs/known-limitations.md
+F19.10,accepted,D-008,not_implemented,,
+F19.11,accepted,D-008,not_implemented,,
+F19.12,accepted,D-008,not_implemented,,
+F19.13,accepted,D-008,not_implemented,,
+F19.14,accepted,D-008,not_implemented,,
+F19.15,accepted,D-008,not_implemented,,
+F20.01,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F20.02,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F20.03,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F20.04,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F20.05,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F20.06,accepted,D-008,not_implemented,,
+F20.07,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
+F20.08,accepted,D-008,not_implemented,,
+F20.09,accepted,D-008,not_implemented,,
+F20.10,accepted,D-008,partial,local/files,Rename plan verified
+F20.11,accepted,D-008,not_implemented,,
+F20.12,accepted,D-008,not_implemented,,
+F20.13,accepted,D-008,not_implemented,,
+F20.14,rejected,D-008,not_applicable,,
+F20.15,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F21.01,accepted,D-008,not_implemented,,
+F21.02,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F21.03,accepted,D-008,not_implemented,,
+F21.04,accepted,D-008,not_implemented,,
+F21.05,accepted,D-008,not_implemented,,
+F21.06,accepted,D-008,not_implemented,,
+F21.07,accepted,D-008,not_implemented,,
+F21.08,accepted,D-008,not_implemented,,
+F21.09,accepted,D-008,not_implemented,,
+F21.10,accepted,D-008,not_implemented,,
+F21.11,accepted,D-008,verified,api/service,tests/test_service.py:ServiceTests.test_api_and_recovery_after_crash
+F21.12,accepted,D-008,not_implemented,,
+F21.13,accepted,D-008,not_implemented,,
+F21.14,accepted,D-008,not_implemented,,
+F21.15,accepted,D-008,not_implemented,,
+F22.01,accepted,D-008,not_implemented,,
+F22.02,accepted,D-008,not_implemented,,
+F22.03,accepted,D-008,not_implemented,,
+F22.04,accepted,D-008,not_implemented,,
+F22.05,accepted,D-008,not_implemented,,
+F22.06,accepted,D-008,not_implemented,,
+F22.07,accepted,D-008,not_implemented,,
+F22.08,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F22.09,accepted,D-008,not_implemented,,
+F22.10,accepted,D-008,not_implemented,,
+F22.11,accepted,D-008,not_implemented,,
+F22.12,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
+F22.13,accepted,D-008,partial,local/files,tests/test_files.py; local subset
+F22.14,superseded,D-008,not_applicable,,
+F22.15,accepted,D-008,not_implemented,,

@@ -2,7 +2,7 @@
 Type=Application
 Name=UniFA
 Comment=Работа с файлами
-Exec=/usr/bin/unifa gui %F
+Exec=/usr/bin/unifa gui
 Terminal=false
-Icon=accessories-text-editor
+Icon=system-file-manager
 Categories=Utility;

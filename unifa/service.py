@@ -1,93 +1,133 @@
-"""Idle user service exposing a bounded, local file-inspection API."""
+"""Private, per-user Unix socket for the standalone file service."""
 
-import json
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import json
 import os
-from pathlib import Path
 import signal
 import socket
 import stat
-import subprocess
-import sys
+import struct
+import threading
+import zipfile
 
-MAX_REQUEST = 8192
-
-
-def socket_path():
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if not runtime:
-        raise RuntimeError("XDG_RUNTIME_DIR не задан")
-    root = Path(runtime)
-    info = root.stat()
-    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
-        raise RuntimeError("Небезопасный каталог сеанса")
-    return root / "unifa.sock"
+from .api import MAX_REQUEST, MAX_RESPONSE, VERSION, dispatch, error_code, socket_path
+from .core import inspect_file
+from .formats import archive_entries, file_stream, MAX_ARCHIVE
 
 
-def inspect_request(request):
-    if not isinstance(request, dict) or request.get("operation") != "inspect":
-        raise ValueError("Поддерживается операция inspect")
+def legacy_inspect(manager, request):
     path = request.get("path")
-    if not isinstance(path, str) or not Path(path).is_absolute():
+    if not isinstance(path, str) or not os.path.isabs(path):
         raise ValueError("Требуется абсолютный путь")
-    # Parsing runs in a child so a timeout or decoder failure leaves the service
-    # available. No content from the inspected file is executed.
-    result = subprocess.run([sys.executable, "-m", "unifa", "inspect", path],
-                            capture_output=True, timeout=10,
-                            cwd=Path(__file__).resolve().parent.parent)
-    if result.returncode:
-        raise ValueError(result.stderr.decode(errors="replace")[:2000])
-    return json.loads(result.stdout)
+    logical = manager.root.logical(path)
+    with file_stream(manager.root, logical) as (stream, name, size):
+        if stream.read(4) in (b"PK\x03\x04", b"PK\x05\x06"):
+            if size > MAX_ARCHIVE:
+                raise ValueError("Архив превышает лимит API")
+            archive_entries(stream, size)
+        result = inspect_file(f"/proc/self/fd/{stream.fileno()}")
+        result.update(name=name, extension=os.path.splitext(name)[1])
+        return result
 
 
-def serve():
+def reply(manager, request):
+    if not isinstance(request, dict):
+        raise ValueError("Ожидается JSON-объект")
+    if "version" not in request and request.get("operation") == "inspect":
+        return {"ok": True, "result": legacy_inspect(manager, request)}
+    request_id = request.get("id")
+    if not isinstance(request_id, str) or not 1 <= len(request_id) <= 128:
+        raise ValueError("Некорректный ID")
+    envelope = {"version": VERSION, "id": request_id}
+    if type(request.get("version")) is not int or request["version"] != VERSION:
+        return envelope | {"ok": False, "code": "incompatible_version"}
+    try:
+        if set(request) != {"version", "id", "method", "params"}:
+            raise ValueError("Некорректный конверт")
+        result = dispatch(manager, request["method"], request["params"])
+        return envelope | {"ok": True, "result": result}
+    except (OSError, ValueError, TypeError, RuntimeError, zipfile.BadZipFile) as error:
+        return envelope | {"ok": False, "code": error_code(error)}
+
+
+def handle(manager, connection):
+    with connection:
+        connection.settimeout(2)
+        credentials = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+        _, uid, _ = struct.unpack("3i", credentials)
+        if uid != os.getuid():
+            return
+        try:
+            with connection.makefile("rb") as stream:
+                line = stream.readline(MAX_REQUEST + 1)
+            if not line:
+                return
+            if len(line) > MAX_REQUEST or not line.endswith(b"\n"):
+                raise ValueError("Некорректная длина запроса")
+            response = reply(manager, json.loads(line))
+        except (OSError, ValueError, TypeError, RuntimeError, zipfile.BadZipFile) as error:
+            response = {"ok": False, "version": VERSION, "id": None, "code": error_code(error)}
+        encoded = json.dumps(response).encode() + b"\n"
+        if len(encoded) > MAX_RESPONSE:
+            encoded = json.dumps({"ok": False, "version": VERSION, "id": response.get("id"),
+                                  "code": "response_too_large"}).encode() + b"\n"
+        try:
+            connection.sendall(encoded)
+        except OSError:
+            pass
+
+
+def serve(manager):
     path = socket_path()
-    lock_fd = os.open(path.with_suffix(".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    try:
-        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if path.exists() or path.is_symlink():
-            previous = path.lstat()
-            if not stat.S_ISSOCK(previous.st_mode) or previous.st_uid != os.getuid():
-                raise RuntimeError("Путь службы занят посторонним объектом")
-            path.unlink()
-    except Exception:
-        os.close(lock_fd)
-        raise
+    lock = os.open(path.with_suffix(".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    bound = False
     try:
-        # A failed bind preserves an existing service's socket.
-        listener.bind(str(path))
-    except Exception:
-        listener.close()
-        os.close(lock_fd)
-        raise
-    os.chmod(path, 0o600)
-    listener.listen(4)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            previous = path.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            if not stat.S_ISSOCK(previous.st_mode) or previous.st_uid != os.getuid():
+                raise RuntimeError("Путь сокета занят")
+            path.unlink()
+        old_mask = os.umask(0o177)
+        try:
+            listener.bind(str(path))
+            bound = True
+        finally:
+            os.umask(old_mask)
+        listener.listen(8)
+        listener.settimeout(.25)
+        stopping = threading.Event()
+        previous_handler = signal.signal(signal.SIGTERM, lambda *_: stopping.set())
+        slots = threading.BoundedSemaphore(4)
 
-    def stop(signum, frame):
-        raise KeyboardInterrupt
+        def worker(connection):
+            try:
+                handle(manager, connection)
+            finally:
+                slots.release()
 
-    signal.signal(signal.SIGTERM, stop)
-    try:
-        while True:
-            connection, address = listener.accept()
-            with connection:
-                connection.settimeout(2)
-                try:
-                    with connection.makefile("rb") as stream:
-                        line = stream.readline(MAX_REQUEST + 1)
-                    if len(line) > MAX_REQUEST or not line.endswith(b"\n"):
-                        raise ValueError("Слишком большой или незавершённый запрос")
-                    response = {"ok": True, "result": inspect_request(json.loads(line))}
-                except (OSError, ValueError, subprocess.SubprocessError) as error:
-                    response = {"ok": False, "error": str(error)}
-                try:
-                    connection.sendall(json.dumps(response, ensure_ascii=False).encode() + b"\n")
-                except OSError:
-                    pass
+        try:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                while not stopping.is_set():
+                    try:
+                        connection, _ = listener.accept()
+                    except TimeoutError:
+                        continue
+                    if slots.acquire(blocking=False):
+                        pool.submit(worker, connection)
+                    else:
+                        connection.close()
+        finally:
+            signal.signal(signal.SIGTERM, previous_handler)
     except KeyboardInterrupt:
         pass
     finally:
         listener.close()
-        path.unlink(missing_ok=True)
-        os.close(lock_fd)
+        if bound:
+            path.unlink(missing_ok=True)
+        os.close(lock)
