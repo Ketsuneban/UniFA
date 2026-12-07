@@ -215,3 +215,16 @@ with FileManager(sys.argv[1], state=sys.argv[2]) as manager:
         self.assertEqual(self.manager.search("/", filters={"category": "txt"}, recursive=False), [])
         with self.assertRaises(ValueError):
             self.manager.search("/", "attic", filters={"max_bytes": 1, "min_bytes": 9})
+
+    def test_interleaved_root_enumeration_is_independent(self):
+        names = {f"file-{index:04}-long-fixture-name" for index in range(1200)}
+        for name in names:
+            (self.root / name).touch()
+        first = self.manager.root.iter_directory("/")
+        second = self.manager.root.iter_directory("/")
+        first_names = {next(first)["name"]}
+        second_names = {next(second)["name"]}
+        first_names.update(row["name"] for row in first)
+        second_names.update(row["name"] for row in second)
+        self.assertEqual(first_names, names)
+        self.assertEqual(second_names, names)

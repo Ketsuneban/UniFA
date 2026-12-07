@@ -128,7 +128,7 @@ class LocalRoot:
 
     @contextmanager
     def directory(self, path):
-        fd = os.dup(self.fd)
+        fd = os.open(".", DIRECTORY, dir_fd=self.fd)
         try:
             for name in components(path):
                 child = os.open(name, DIRECTORY, dir_fd=fd)
