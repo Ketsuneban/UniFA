@@ -33,6 +33,7 @@ jobs:
           /usr/bin/python3 packaging/build_reserve.py dist/UniFA-reserve.tar.gz
           /usr/bin/python3 packaging/build_appimage.py dist
           git archive --format=tar.gz --prefix=UniFA/ -o dist/UniFA-source.tar.gz HEAD
+          /usr/bin/python3 packaging/sbom.py dist/UniFA.spdx.json
           git rev-parse HEAD > dist/COMMIT
           git ls-files > dist/SOURCE-MANIFEST.txt
           dpkg-query -W python3 python3-gi python3-pil python3-tk libseccomp2 gir1.2-gtk-3.0 > dist/DEPENDENCIES.txt
@@ -61,8 +62,14 @@ jobs:
           expect_window "$sandbox/UniFA-reserve/unifa-reserve" --graphical
           xvfb-run -a -s '-screen 0 1440x900x24' /usr/bin/python3 packaging/capture_ui.py "$sandbox/screenshots"
           /usr/bin/python3 -m zipfile -c dist/UniFA-screenshots.zip "$sandbox/screenshots/"*.png
+          packages=(dist/*.deb)
+          sudo apt-get install -y --no-install-recommends "./${packages[0]}"
+          /usr/bin/unifa --version
+          /usr/bin/unifa-reserve --help > /dev/null
+          sudo apt-get remove -y unifa
+          test ! -e /usr/bin/unifa
           cd dist
-          sha256sum *.deb *.AppImage *.tar.gz *.zip COMMIT SOURCE-MANIFEST.txt DEPENDENCIES.txt > SHA256SUMS
+          sha256sum *.deb *.AppImage *.tar.gz *.zip COMMIT SOURCE-MANIFEST.txt DEPENDENCIES.txt UniFA.spdx.json > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

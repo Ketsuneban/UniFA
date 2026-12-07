@@ -9,7 +9,7 @@ import tarfile
 
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULES = ("__init__.py", "__main__.py", "api.py", "batch.py", "catalog.json", "core.py",
+MODULES = ("__init__.py", "__main__.py", "api.py", "archives.py", "batch.py", "catalog.json", "core.py",
            "files.py", "formats.py", "local.py", "profile.py", "reserve.py")
 LAUNCH = (
     b"#!/usr/bin/env python3\n"

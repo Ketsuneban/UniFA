@@ -602,3 +602,11 @@ class FileManager:
     def clear_recent(self):
         self.writable()
         self.profile.write("DELETE FROM recent", ())
+
+    def pack_zip(self, paths, target, cancel=None):
+        from .archives import pack
+        return pack(self, paths, target, cancel)
+
+    def extract_zip(self, source, target, cancel=None):
+        from .archives import unpack
+        return unpack(self, source, target, cancel)

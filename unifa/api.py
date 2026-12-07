@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import socket
 import stat
+import zipfile
 
 from . import formats
 from .files import Cancelled
@@ -15,6 +16,8 @@ MAX_REQUEST = 16384
 MAX_RESPONSE = 4 * 1024 * 1024
 METHODS = {
     "list": ({"path"}, {"offset", "limit", "sort", "hidden"}),
+    "pack_zip": ({"paths", "target"}, set()),
+    "extract_zip": ({"source", "target"}, set()),
     "plan_rename": ({"directory", "mappings"}, set()),
     "rename_batch": ({"directory", "mappings"}, set()),
     "get_job_plan": ({"job"}, set()),
@@ -105,6 +108,8 @@ def error_code(error):
         return "not_found"
     if isinstance(error, Cancelled):
         return "cancelled"
+    if isinstance(error, zipfile.BadZipFile):
+        return "unsafe_format"
     if isinstance(error, NotImplementedError):
         return "unsupported"
     if isinstance(error, (ValueError, TypeError, UnicodeError)):

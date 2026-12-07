@@ -100,3 +100,21 @@ os._exit(0)
 """
         result = subprocess.run([sys.executable, "-c", code])
         self.assertEqual(result.returncode, 0)
+
+    def test_zip_copy_publish_and_refuse_protected_members(self):
+        (self.root / "sample").mkdir()
+        (self.root / "sample/empty").mkdir()
+        (self.root / "sample/a.txt").write_text("Архив")
+        self.manager.pack_zip(["/sample"], "/sample.pak")
+        self.manager.extract_zip("/sample.pak", "/unpacked")
+        self.assertEqual((self.root / "unpacked/sample/a.txt").read_text(), "Архив")
+        self.assertTrue((self.root / "unpacked/sample/empty").is_dir())
+        with self.assertRaises(FileExistsError):
+            self.manager.extract_zip("/sample.pak", "/unpacked")
+        self.assertEqual(list((self.root / ".unifa-stage").iterdir()), [])
+        for name in ("System/test", "project/secrets.lik", "../escape"):
+            with zipfile.ZipFile(self.root / "blocked.zip", "w") as archive:
+                archive.writestr(name, "deny")
+            with self.assertRaises((ValueError, PermissionError)):
+                self.manager.extract_zip("/blocked.zip", "/must-not-exist")
+            self.assertFalse((self.root / "must-not-exist").exists())

@@ -67,7 +67,7 @@ F04.02,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
 F04.03,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
 F04.04,accepted,D-008,not_implemented,,
 F04.05,accepted,D-008,not_implemented,,
-F04.06,accepted,D-008,not_implemented,,
+F04.06,accepted,D-008,partial,archives,ZIP subset tested
 F04.07,accepted,D-008,not_implemented,,
 F04.08,accepted,D-008,not_implemented,,
 F04.09,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
@@ -126,8 +126,8 @@ F06.14,accepted,D-008,not_implemented,,
 F06.15,accepted,D-008,not_implemented,,
 F06.16,accepted,D-008,implemented_unverified,browser,
 F06.17,accepted,D-008,not_implemented,,
-F06.18,accepted,D-008,not_implemented,,
-F06.19,accepted,D-008,not_implemented,,
+F06.18,accepted,D-008,partial,archives,ZIP subset tested
+F06.19,accepted,D-008,partial,archives,ZIP subset tested
 F06.20,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
 F06.21,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
 F06.22,accepted,D-008,not_implemented,,
@@ -249,7 +249,7 @@ F11.15,accepted,D-008,external_dependency,DAX,docs/future-iommu-integration.md
 F11.16,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
 F11.17,accepted,D-008,partial,local/files,tests/test_files.py; local subset
 F11.18,accepted,D-008,verified,local/files,tests/test_files.py:FileOperations
-F11.19,accepted,D-008,not_implemented,,
+F11.19,accepted,D-008,partial,archives,ZIP subset tested
 F11.20,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
 F11.21,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
 F11.22,accepted,D-008,not_implemented,,
@@ -272,7 +272,7 @@ F12.14,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-i
 F12.15,accepted,D-008,not_implemented,,
 F12.16,accepted,D-008,external_dependency,Yetta/Numa/Marvine,docs/future-iommu-integration.md
 F12.17,accepted,D-008,external_dependency,Soot Opener,docs/future-iommu-integration.md
-F12.18,accepted,D-008,not_implemented,,
+F12.18,accepted,D-008,partial,archives,ZIP subset tested
 F12.19,accepted,D-008,partial,formats/thumbnails,tests/test_formats.py; observed local subset
 F12.20,accepted,D-008,not_implemented,,
 F12.21,accepted,D-008,partial,local/files,tests/test_files.py; local subset

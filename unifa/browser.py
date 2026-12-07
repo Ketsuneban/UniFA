@@ -59,6 +59,8 @@ ICONS = {"fold": "folder-symbolic", "art": "image-x-generic-symbolic",
          "lyr": "audio-x-generic-symbolic", "vid": "video-x-generic-symbolic",
          "pak": "package-x-generic-symbolic", "txt": "text-x-generic-symbolic",
          "pres": "x-office-presentation-symbolic", "run": "application-x-executable-symbolic"}
+COLORS = {"red": "Красный", "orange": "Оранжевый", "green": "Зелёный",
+          "blue": "Синий", "purple": "Фиолетовый"}
 KINDS = {"fold": "Каталог", "art": "Изображение", "lyr": "Аудио", "vid": "Видео",
          "pak": "Архив", "txt": "Документ", "app": "Установщик", "tim": "Файл"}
 ERRORS = (OSError, ValueError, RuntimeError, zipfile.BadZipFile)
@@ -532,9 +534,7 @@ class Window(Gtk.ApplicationWindow):
                 field = Gtk.ComboBoxText()
                 field.append("", "Все")
                 candidates = ({name: KINDS.get(name, name.upper()) for name in formats.TYPES}
-                              if key == "category" else {"red": "Красный", "orange": "Оранжевый",
-                                                        "green": "Зелёный", "blue": "Синий",
-                                                        "purple": "Фиолетовый"})
+                              if key == "category" else COLORS)
                 for value, name in candidates.items():
                     field.append(value, name)
                 field.set_active_id(tab.filters.get(key, ""))
@@ -694,6 +694,11 @@ class Window(Gtk.ApplicationWindow):
                     ("Скопировать логический путь", lambda: self.copy_field("path"), len(selected) == 1),
                     ("Скопировать имя", lambda: self.copy_field("name"), len(selected) == 1),
                     ("Сравнить с каталогом…", self.compare_folder, True),
+                    ("Собрать ZIP…", lambda: self.archive_action(True),
+                     bool(selected) and not self.working and not self.manager.root.read_only),
+                    ("Распаковать ZIP…", lambda: self.archive_action(False),
+                     len(selected) == 1 and PurePosixPath(selected[0]["name"]).suffix.casefold() in
+                     {".zip", ".pak"} and not self.working and not self.manager.root.read_only),
                     ("Пакетное переименование…", self.batch_dialog,
                      len(selected) >= 2 and not self.working and not self.manager.root.read_only)):
                 item = Gtk.MenuItem(label=label, sensitive=enabled)
@@ -729,6 +734,19 @@ class Window(Gtk.ApplicationWindow):
             self.text_dialog("Сравнение каталогов", "\n".join(lines) or "Различий нет")
 
         self.application.submit(lambda: self.manager.compare(left, right, verify=True), result)
+
+    def archive_action(self, packing):
+        tab = self.tab()
+        selection = tab.selected()
+        suggested = "Архив.zip" if packing else PurePosixPath(selection[0]["name"]).stem + " — распаковано"
+        name = self.ask("Имя нового ZIP-архива" if packing else "Имя папки для распаковки", suggested)
+        if name is None or not self.valid_name(name):
+            return
+        target = join(tab.path, name)
+        if packing:
+            self.run_job(lambda cancel: self.manager.pack_zip([item["path"] for item in selection], target, cancel))
+        else:
+            self.run_job(lambda cancel: self.manager.extract_zip(selection[0]["path"], target, cancel))
 
     def batch_dialog(self):
         selected = self.tab().selected()
@@ -824,6 +842,8 @@ class Window(Gtk.ApplicationWindow):
             return
         if meta["tags"]:
             labels.append("Теги · " + ", ".join(meta["tags"]))
+        if meta["color"]:
+            labels.append("Цвет · " + COLORS[meta["color"]])
         self.inspect_text.set_text("\n".join(labels))
         for label, callback in (
                 ("Предпросмотр текста", lambda: self.inspect_action(entry, False)),
@@ -866,10 +886,27 @@ class Window(Gtk.ApplicationWindow):
         dialog.destroy()
 
     def edit_tags(self, entry, meta):
-        value = self.ask("Теги через запятую", ", ".join(meta["tags"]))
-        if value is not None:
-            self.save_tags(entry, [tag.strip() for tag in value.split(",") if tag.strip()],
-                           meta["color"], meta["favorite"])
+        dialog = Gtk.Dialog(title="Метки", transient_for=self, modal=True)
+        dialog.set_default_size(360, -1)
+        dialog.add_button("Отмена", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Сохранить", Gtk.ResponseType.OK)
+        fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=16)
+        tags = Gtk.Entry(text=", ".join(meta["tags"]), placeholder_text="Теги через запятую")
+        tags.get_accessible().set_name("Теги через запятую")
+        color = Gtk.ComboBoxText()
+        color.append("", "Без цвета")
+        for value, label in COLORS.items():
+            color.append(value, label)
+        color.set_active_id(meta["color"])
+        color.get_accessible().set_name("Цвет")
+        fields.pack_start(tags, False, False, 0)
+        fields.pack_start(color, False, False, 0)
+        dialog.get_content_area().add(fields)
+        dialog.show_all()
+        if dialog.run() == Gtk.ResponseType.OK:
+            self.save_tags(entry, [tag.strip() for tag in tags.get_text().split(",") if tag.strip()],
+                           color.get_active_id() or "", meta["favorite"])
+        dialog.destroy()
 
     def save_tags(self, entry, tags, color, favorite):
         try:
