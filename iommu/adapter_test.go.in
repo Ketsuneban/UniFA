@@ -1,0 +1,26 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestUniFAAdapter(t *testing.T) {
+	b := &desktopFiles{visible: 2}
+	b.Root = t.TempDir()
+	if err := os.WriteFile(filepath.Join(b.Root, "a"), []byte("first\nsecond\nthird"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	b.Refresh()
+	b.click(0)
+	b.move(true, 2)
+	b.move(true, 2)
+	if b.Offset != 1 || b.Rows[b.Selected].Label != "third" {
+		t.Fatal(b)
+	}
+	b.up()
+	if len(b.Rows) != 1 || b.Rows[0].Label != "a" || b.Offset != 0 {
+		t.Fatal(b)
+	}
+}
