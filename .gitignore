@@ -1,4 +1,3 @@
+/unifa
+*.test
 __pycache__/
-*.pyc
-build/
-dist/
