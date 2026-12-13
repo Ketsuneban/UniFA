@@ -19,6 +19,7 @@ import (
 const private = ".unifa"
 
 type Manager struct {
+	output      func(any) error
 	root, store *os.File
 	state       State
 }
@@ -188,7 +189,12 @@ func key(f *os.File) string {
 	}
 	return fmt.Sprintf("%d:%d:%d:%d:%d", s.Dev_major, s.Dev_minor, s.Ino, s.Btime.Sec, s.Btime.Nsec)
 }
-func emit(v any) error { return json.NewEncoder(os.Stdout).Encode(v) }
+func (m *Manager) emit(v any) error {
+	if m.output != nil {
+		return m.output(v)
+	}
+	return json.NewEncoder(os.Stdout).Encode(v)
+}
 func (m *Manager) run(a []string) error {
 	op := a[0]
 	a = a[1:]
@@ -198,9 +204,9 @@ func (m *Manager) run(a []string) error {
 	}
 	switch op {
 	case "formats":
-		return emit(map[string]any{"user": user, "system": system, "extensions": extensions})
+		return m.emit(map[string]any{"user": user, "system": system, "extensions": extensions})
 	case "bin":
-		return emit(m.state.Trash)
+		return m.emit(m.state.Trash)
 	case "history":
 		f, e := at(m.store, "events", unix.O_RDONLY, 0)
 		if errors.Is(e, unix.ENOENT) {
@@ -233,7 +239,7 @@ func (m *Manager) run(a []string) error {
 			if op == "verify" && h != a[1] {
 				return errors.New("checksum mismatch; recover into a new file from original or latest snapshot")
 			}
-			return emit(h)
+			return m.emit(h)
 		}
 		info, e := inspect(f, a[0])
 		if e != nil {
@@ -250,12 +256,19 @@ func (m *Manager) run(a []string) error {
 			}
 		}
 		info.ID = m.state.IDs[k]
-		return emit(info)
+		return m.emit(info)
 	default:
 		return m.change(op, a)
 	}
 }
 func main() {
+	if len(os.Args) == 3 && os.Args[2] == "ui" {
+		if e := serve(os.Args[1]); e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) < 3 {
 		fmt.Fprintln(os.Stderr, "unifa ROOT COMMAND [ARGS]")
 		os.Exit(2)

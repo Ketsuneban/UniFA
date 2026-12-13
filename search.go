@@ -127,7 +127,7 @@ func matches(v entry, q string, now time.Time) bool {
 func (m *Manager) search(op string, a []string) error {
 	switch op {
 	case "list":
-		return m.walk(a[0], 0, false, func(v entry, _ *os.File) error { return emit(v) })
+		return m.walk(a[0], 0, false, func(v entry, _ *os.File) error { return m.emit(v) })
 	case "index", "index-text":
 		return m.index(op == "index-text")
 	case "watch":
@@ -178,7 +178,7 @@ func (m *Manager) search(op string, a []string) error {
 			continue
 		}
 		v.Text = ""
-		if e = emit(v); e != nil {
+		if e = m.emit(v); e != nil {
 			return e
 		}
 	}
@@ -250,7 +250,7 @@ func (m *Manager) duplicates() error {
 					return e
 				}
 				if p, ok := seen[h]; ok {
-					if e = emit([]string{p, v.Path, h}); e != nil {
+					if e = m.emit([]string{p, v.Path, h}); e != nil {
 						return e
 					}
 				} else {

@@ -70,6 +70,15 @@ func inspect(f *os.File, p string) (Info, error) {
 		return i, e
 	}
 	b = b[:n]
+	if int64(n) < st.Size() && n > 0 {
+		start := n - 1
+		for start > n-utf8.UTFMax && !utf8.RuneStart(b[start]) {
+			start--
+		}
+		if !utf8.FullRune(b[start:]) {
+			b = b[:start]
+		}
+	}
 	i.Detected = http.DetectContentType(b)
 	sig := func(s string) bool { return bytes.HasPrefix(b, []byte(s)) }
 	switch {

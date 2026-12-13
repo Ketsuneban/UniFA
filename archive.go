@@ -111,7 +111,7 @@ func (m *Manager) archive(f *os.File, args []string, check bool) error {
 			}
 			return nil
 		}
-		return emit(struct {
+		return m.emit(struct {
 			Name      string
 			Size      int64
 			Directory bool
@@ -141,15 +141,28 @@ func (m *Manager) archive(f *os.File, args []string, check bool) error {
 		}
 	} else {
 		var r io.Reader = f
+		if len(args) == 3 {
+			if e := m.archive(f, args[:1], true); e != nil {
+				return e
+			}
+			if _, e := f.Seek(0, 0); e != nil {
+				return e
+			}
+		}
+		limit := int64(maxArchive + 8<<20)
 		if magic[0] == 31 && magic[1] == 139 {
 			gz, e := gzip.NewReader(f)
 			if e != nil {
 				return e
 			}
 			defer gz.Close()
-			r = io.LimitReader(gz, min(maxArchive+8<<20, max(1<<20, st.Size()*200)))
+			r = gz
+			if st.Size() < limit/200 {
+				limit = max(1<<20, st.Size()*200)
+			}
 		}
-		tr := tar.NewReader(io.LimitReader(r, maxArchive+8<<20))
+		budget := &io.LimitedReader{R: r, N: limit + 1}
+		tr := tar.NewReader(budget)
 		seen := map[string]bool{}
 		var total int64
 		for {
@@ -176,7 +189,10 @@ func (m *Manager) archive(f *os.File, args []string, check bool) error {
 				return nil
 			}
 		}
-		if len(seen) == 0 {
+		if _, e := io.Copy(io.Discard, budget); e != nil {
+			return e
+		}
+		if budget.N == 0 || len(seen) == 0 {
 			return unsafeArchive
 		}
 	}
@@ -184,7 +200,7 @@ func (m *Manager) archive(f *os.File, args []string, check bool) error {
 		return os.ErrNotExist
 	}
 	if check {
-		return emit("ok")
+		return m.emit("ok")
 	}
 	return nil
 }
