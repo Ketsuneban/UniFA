@@ -35,9 +35,12 @@ func (m *Manager) copyFolder(src, to string) error {
 		return e
 	}
 	defer dest.Close()
-	target := &Manager{root: dest, store: m.store}
+	target := &Manager{root: dest, store: m.store, ctx: m.ctx, progress: m.progress}
 	var visit func(string, string, int) error
 	visit = func(p, rel string, depth int) error {
+		if e := m.cancelled(); e != nil {
+			return e
+		}
 		if depth > 64 {
 			return errors.New("tree too deep")
 		}
@@ -54,7 +57,13 @@ func (m *Manager) copyFolder(src, to string) error {
 			return target.publish(rel, f)
 		}
 		if rel != "." {
-			if e = unix.Mkdirat(fd(dest), rel, 0700); e != nil {
+			d, err := target.parent(rel)
+			if err != nil {
+				return err
+			}
+			e = unix.Mkdirat(fd(d), path.Base(rel), 0700)
+			d.Close()
+			if e != nil {
 				return e
 			}
 		}
@@ -80,6 +89,9 @@ func (m *Manager) copyFolder(src, to string) error {
 		return d.Sync()
 	}
 	if e = visit(src, ".", 0); e != nil {
+		return e
+	}
+	if e = m.beforePublish(to, parent); e != nil {
 		return e
 	}
 	if e = unix.Renameat2(fd(m.store), tmp, fd(parent), path.Base(to), unix.RENAME_NOREPLACE); e != nil {

@@ -164,7 +164,11 @@ func (m *Manager) search(op string, a []string) error {
 		if e != nil {
 			return e
 		}
-		if !matches(v, a[0], now) {
+		if op == "exact" {
+			if !strings.Contains(path.Base(v.Path), a[0]) {
+				continue
+			}
+		} else if !matches(v, a[0], now) {
 			continue
 		}
 		f, e := m.open(v.Path)

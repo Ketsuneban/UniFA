@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func digest(f *os.File) (string, error) {
+func digest(f io.Reader) (string, error) {
 	h := sha256.New()
 	_, e := io.CopyBuffer(h, f, make([]byte, 128<<10))
 	return fmt.Sprintf("%x", h.Sum(nil)), e
@@ -29,6 +29,15 @@ func (m *Manager) publish(to string, r io.Reader) error {
 		return e
 	}
 	defer dir.Close()
+	if f, ok := r.(*os.File); ok {
+		info, err := f.Stat()
+		if err != nil {
+			return err
+		}
+		if err = m.available(info.Size()); err != nil {
+			return err
+		}
+	}
 	tmp := "tmp-" + id()
 	out, e := at(m.store, tmp, unix.O_CREAT|unix.O_EXCL|unix.O_RDWR, 0600)
 	if e != nil {
@@ -37,7 +46,7 @@ func (m *Manager) publish(to string, r io.Reader) error {
 	defer out.Close()
 	defer unix.Unlinkat(fd(m.store), tmp, 0)
 	h := sha256.New()
-	if _, e = io.CopyBuffer(io.MultiWriter(out, h), r, make([]byte, 128<<10)); e != nil {
+	if _, e = io.CopyBuffer(io.MultiWriter(out, h), &meter{m, r}, make([]byte, 128<<10)); e != nil {
 		return e
 	}
 	if e = out.Sync(); e != nil {
@@ -46,12 +55,15 @@ func (m *Manager) publish(to string, r io.Reader) error {
 	if _, e = out.Seek(0, 0); e != nil {
 		return e
 	}
-	got, e := digest(out)
+	got, e := digest(&meter{&Manager{ctx: m.ctx}, out})
 	if e != nil {
 		return e
 	}
 	if got != fmt.Sprintf("%x", h.Sum(nil)) {
 		return errors.New("copy verification failed")
+	}
+	if e = m.beforePublish(to, dir); e != nil {
+		return e
 	}
 	if e = unix.Renameat2(fd(m.store), tmp, fd(dir), path.Base(to), unix.RENAME_NOREPLACE); e != nil {
 		return e
@@ -113,6 +125,15 @@ func (m *Manager) relocate(a Action) error {
 		return e
 	}
 	m.state.Pending = nil
+	if e = m.sameParent(a.From, src); e != nil {
+		return errors.Join(e, m.save())
+	}
+	if e = m.sameParent(a.To, dst); e != nil {
+		return errors.Join(e, m.save())
+	}
+	if now, err := m.identity(a.From); err != nil || now != a.Key {
+		return errors.Join(denied, m.save())
+	}
 	if e = unix.Renameat2(fd(src), path.Base(a.From), fd(dst), path.Base(a.To), unix.RENAME_NOREPLACE); e != nil {
 		return errors.Join(e, m.save())
 	}

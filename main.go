@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -9,9 +10,11 @@ import (
 	"golang.org/x/sys/unix"
 	"io"
 	"os"
+	"os/signal"
 	"path"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 )
@@ -19,11 +22,14 @@ import (
 const private = ".unifa"
 
 type Manager struct {
+	ctx         context.Context
+	progress    func(int64) error
 	output      func(any) error
 	root, store *os.File
 	state       State
 }
 type State struct {
+	Marks      map[string]Mark `json:",omitempty"`
 	Pending    *Action
 	Undo, Redo []Action
 	Protected  map[string]bool
@@ -45,17 +51,20 @@ func at(dir *os.File, p string, flags int, mode uint64) (*os.File, error) {
 	return os.NewFile(uintptr(n), p), nil
 }
 func start(root string) (*Manager, error) {
-	f, e := os.Open(root)
+	raw, e := unix.Openat2(unix.AT_FDCWD, root, &unix.OpenHow{
+		Flags: unix.O_RDONLY | unix.O_DIRECTORY | unix.O_CLOEXEC, Resolve: unix.RESOLVE_NO_SYMLINKS,
+	})
 	if e != nil {
 		return nil, e
 	}
+	f := os.NewFile(uintptr(raw), root)
 	actual, e := os.Readlink("/proc/self/fd/" + strconv.Itoa(fd(f)))
 	if e != nil {
 		f.Close()
 		return nil, e
 	}
 	for _, part := range strings.Split(actual, "/") {
-		if strings.EqualFold(part, "System") || strings.EqualFold(part, private) {
+		if reserved(part) {
 			f.Close()
 			return nil, denied
 		}
@@ -85,7 +94,21 @@ func start(root string) (*Manager, error) {
 	s, e := at(m.store, "state", unix.O_RDONLY, 0)
 	if e == nil {
 		defer s.Close()
-		e = json.NewDecoder(s).Decode(&m.state)
+		st, err := s.Stat()
+		if err != nil || !st.Mode().IsRegular() || st.Size() > maxState {
+			return nil, denied
+		}
+		dec := json.NewDecoder(io.LimitReader(s, maxState+1))
+		e = dec.Decode(&m.state)
+		if dec.Decode(new(any)) != io.EOF {
+			return nil, denied
+		}
+		for _, uid := range m.state.IDs {
+			raw, err := hex.DecodeString(uid)
+			if err != nil || len(raw) != 16 {
+				return nil, denied
+			}
+		}
 		if e != nil || m.state.Protected == nil || m.state.Trash == nil || m.state.IDs == nil {
 			return nil, errors.New("invalid state")
 		}
@@ -124,7 +147,16 @@ func (m *Manager) atomic(name string, write func(*os.File) error) error {
 	return m.store.Sync()
 }
 func (m *Manager) save() error {
-	return m.atomic("state", func(f *os.File) error { return json.NewEncoder(f).Encode(m.state) })
+	return m.atomic("state", func(f *os.File) error {
+		if e := json.NewEncoder(f).Encode(m.state); e != nil {
+			return e
+		}
+		n, e := f.Seek(0, io.SeekCurrent)
+		if n > maxState {
+			return errors.New("metadata limit reached")
+		}
+		return e
+	})
 }
 func (m *Manager) log(a Action) error {
 	f, e := at(m.store, "events", unix.O_WRONLY|unix.O_APPEND|unix.O_CREAT, 0600)
@@ -147,7 +179,7 @@ func valid(p string) bool {
 		return false
 	}
 	for _, s := range strings.Split(p, "/") {
-		if s == ".." || strings.EqualFold(s, "System") || strings.EqualFold(s, private) || system[ext(s)] {
+		if s == ".." || reserved(s) || system[ext(s)] {
 			return false
 		}
 	}
@@ -196,13 +228,18 @@ func (m *Manager) emit(v any) error {
 	return json.NewEncoder(os.Stdout).Encode(v)
 }
 func (m *Manager) run(a []string) error {
+	if len(a) == 0 {
+		return denied
+	}
 	op := a[0]
 	a = a[1:]
-	count, ok := map[string]int{"list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
+	count, ok := map[string]int{"touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
 	if !ok || len(a) != count {
 		return errors.New("usage: unifa ROOT list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
 	}
 	switch op {
+	case "touch", "put", "handoff", "mark", "marks", "space":
+		return m.service(op, a)
 	case "formats":
 		return m.emit(map[string]any{"user": user, "system": system, "extensions": extensions})
 	case "bin":
@@ -220,7 +257,7 @@ func (m *Manager) run(a []string) error {
 		return e
 	case "clear-history":
 		return m.atomic("events", func(*os.File) error { return nil })
-	case "list", "find", "index", "index-text", "watch", "duplicates":
+	case "list", "find", "exact", "index", "index-text", "watch", "duplicates":
 		return m.search(op, a)
 	case "inspect", "archive", "extract", "check", "hash", "verify":
 		f, e := m.open(a[0])
@@ -275,7 +312,13 @@ func main() {
 	}
 	m, e := start(os.Args[1])
 	if e == nil {
-		e = m.run(os.Args[2:])
+		if os.Args[2] == "transfer" && len(os.Args) == 5 {
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+			defer stop()
+			e = m.transfer(ctx, os.Args[3], os.Args[4])
+		} else {
+			e = m.run(os.Args[2:])
+		}
 		m.close()
 	}
 	if e != nil {
