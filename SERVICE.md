@@ -19,3 +19,8 @@ The root must be protected from concurrent changes by other principals. Revalida
 The full-volume duplicates report contains pairs of paths and the shared SHA-256. It never authorizes deletion. Review current objects before changing them.
 
 - `unpack ARCHIVE DEST` streams a ZIP, TAR or gzip-compressed TAR into a new private tree. The existing member, total size and archive limits apply. At most 64 components per entry and 4095 created directories. Names, file types and collision policy are enforced before publication. Existing destinations are refused. One undo record covers the published directory. Ownership, modes, links and executable bits from the archive are never restored.
+
+- `pack DEST.pak JSON` uses an experimental interoperable ZIP STORE profile with directory index, sizes, CRC32 and archive comment `IOMMU-PAK/1 ZIP-STORE`. Unknown versions of this marker are refused. This private engineering choice is provisional pending D-027 format qualification. It provides no authenticity, encryption or package installation.
+- `versions PATH` lists the original and latest available private snapshots for the current identity. Use `snapshot PATH` on a regular file up to 16 MiB and `recover PATH original|latest NEWPATH` for a new copy.
+- `restore-as TOKEN NEWPATH` restores a trash item under another permitted path, refusing overwrite. `template DEST project|media|study` creates one new tree with four preset subfolders, undoable as a unit.
+- Marked records in `list` also report Favorite and Tag. Unmarked records retain the old schema.

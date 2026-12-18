@@ -75,7 +75,7 @@ type sourceRef struct{ Path, Key string }
 // A ZIP contains only explicitly selected regular files from one directory.
 // STORE keeps the output readable under UniFA's decompression-ratio policy.
 func (m *Manager) pack(to string, sources []sourceRef) error {
-	if !m.allowed(to) || ext(to) != "zip" || len(sources) < 1 || len(sources) > 256 {
+	if !m.allowed(to) || (ext(to) != "zip" && ext(to) != "pak") || len(sources) < 1 || len(sources) > 256 {
 		return denied
 	}
 	seen := map[string]bool{}
@@ -87,6 +87,11 @@ func (m *Manager) pack(to string, sources []sourceRef) error {
 	defer out.Close()
 	defer unix.Unlinkat(fd(m.store), tmp, 0)
 	writer := zip.NewWriter(out)
+	if ext(to) == "pak" {
+		if e := writer.SetComment("IOMMU-PAK/1 ZIP-STORE"); e != nil {
+			return e
+		}
+	}
 	var total int64
 	for _, src := range sources {
 		name := path.Base(src.Path)
@@ -142,6 +147,23 @@ func (m *Manager) pack(to string, sources []sourceRef) error {
 }
 
 func (m *Manager) workspace(op string, args []string) error {
+	switch op {
+	case "template":
+		return m.createTemplate(args[0], args[1])
+	case "restore-as":
+		token, to := args[0], args[1]
+		old, ok := m.state.Trash[token]
+		if !ok || old.Key == "" || !m.internal(old.To) || path.Base(old.To) != token || !m.allowed(old.From) || to == "." || !m.allowed(to) {
+			return denied
+		}
+		a := Action{Op: "restore", From: old.To, To: to, Key: old.Key}
+		if err := m.relocate(a); err != nil {
+			return err
+		}
+		return m.record(a)
+	case "versions":
+		return m.versions(args[0])
+	}
 	if op == "rename-if" {
 		from, to, k := args[0], args[1], args[2]
 		if from == "." || to == "." || k == "" || !m.allowed(from) || !m.allowed(to) || path.Dir(from) != path.Dir(to) {
@@ -171,4 +193,69 @@ func (m *Manager) workspace(op string, args []string) error {
 		return denied
 	}
 	return m.pack(args[0], sources)
+}
+
+func (m *Manager) versions(p string) error {
+	if !m.allowed(p) || p == "." {
+		return denied
+	}
+	k, e := m.identity(p)
+	if e != nil {
+		return e
+	}
+	uid := m.state.IDs[k]
+	if uid == "" {
+		return nil
+	}
+	if len(uid) != 32 || strings.Trim(uid, "0123456789abcdef") != "" {
+		return denied
+	}
+	for _, name := range []string{"original", "latest"} {
+		f, e := at(m.store, uid+"-"+name, unix.O_RDONLY, 0)
+		if errors.Is(e, unix.ENOENT) {
+			continue
+		}
+		if e != nil {
+			return e
+		}
+		st, e := f.Stat()
+		f.Close()
+		if e != nil || !st.Mode().IsRegular() {
+			return denied
+		}
+		if e = m.emit(struct {
+			Name           string
+			Size, Modified int64
+		}{name, st.Size(), st.ModTime().UnixNano()}); e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+// Fixed templates are data, never shell commands or importable scripts.
+func (m *Manager) createTemplate(to, kind string) error {
+	choices := map[string][]string{
+		"project": {"Documents", "Sources", "Resources", "Export"},
+		"media":   {"Images", "Video", "Audio", "Export"},
+		"study":   {"Notes", "Materials", "Assignments", "Archive"},
+	}
+	names, ok := choices[kind]
+	if !ok {
+		return denied
+	}
+	if e := m.stageTree(to, func(target *Manager) error {
+		for _, name := range names {
+			if !m.allowed(path.Join(to, name)) {
+				return denied
+			}
+			if e := unix.Mkdirat(fd(target.root), name, 0700); e != nil {
+				return e
+			}
+		}
+		return nil
+	}); e != nil {
+		return e
+	}
+	return m.created("template", to)
 }

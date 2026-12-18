@@ -130,7 +130,15 @@ func matches(v entry, q string, now time.Time) bool {
 func (m *Manager) search(op string, a []string) error {
 	switch op {
 	case "list":
-		return m.walk(a[0], 0, false, func(v entry, _ *os.File) error { return m.emit(v) })
+		return m.walk(a[0], 0, false, func(v entry, _ *os.File) error {
+			if mark, ok := m.state.Marks[v.Key]; ok {
+				return m.emit(struct {
+					entry
+					Mark
+				}{v, mark})
+			}
+			return m.emit(v)
+		})
 	case "index", "index-text":
 		return m.index(op == "index-text")
 	case "watch":

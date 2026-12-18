@@ -60,9 +60,15 @@ func limitedZip(f *os.File, size int64) (*zip.Reader, error) {
 	if e != nil {
 		return nil, e
 	}
+	if strings.HasPrefix(z.Comment, "IOMMU-PAK/") && z.Comment != "IOMMU-PAK/1 ZIP-STORE" {
+		return nil, unsafeArchive
+	}
 	seen := map[string]bool{}
 	var total uint64
 	for _, v := range z.File {
+		if z.Comment == "IOMMU-PAK/1 ZIP-STORE" && v.Method != zip.Store {
+			return nil, unsafeArchive
+		}
 		n := strings.TrimSuffix(v.Name, "/")
 		if seen[n] || !safeName(n) || v.Flags&1 != 0 || (!v.Mode().IsRegular() && !v.Mode().IsDir()) || v.UncompressedSize64 > maxMember || v.CompressedSize64 > uint64(size) || v.UncompressedSize64 > max(1<<20, v.CompressedSize64*200) {
 			return nil, unsafeArchive
