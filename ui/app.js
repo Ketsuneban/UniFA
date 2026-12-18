@@ -50,12 +50,37 @@ async function load(p,m,type){
 const reload=()=>load(dir,mode,filter)
 function back(){go(mode==='bin'||filter?dir:parent(dir))}
 async function change(op,...args){await api(op,...args);log(titles[op]||op);await reload()}
+async function annotate(item){
+ const d=$('#annotation')
+ $('#subject').textContent=item.Path
+ $('#favorite').checked=!!item.Favorite
+ $('#tags').value=item.Tags?.join(', ')||item.Tag||''
+ $('#color').value=item.Color||''
+ $('#note').value=item.Note||''
+ $('#dismiss').onclick=()=>d.close('cancel')
+ d.returnValue=''
+ const save=await new Promise(resolve=>{
+   d.onclose=()=>resolve(d.returnValue==='save')
+   d.showModal()
+ })
+ if(!save)return
+ const data={Favorite:$('#favorite').checked,Tags:$('#tags').value.split(',').map(t=>t.trim()).filter(Boolean),
+   Color:$('#color').value,Note:$('#note').value}
+ await change('annotate',item.Path,item.Key,JSON.stringify(data))
+}
 function act(op){return task(async()=>{
  const p=selected?.Path, identity=selected?.Key
  if(op==='undo'||op==='redo')return change(op)
  if(op==='mkdir'){const n=await ask('Новая папка','Имя папки','');if(n)return change(op,join(n));return}
  if(op==='touch'){const n=await ask('Новый файл','Имя файла','Заметка.txt');if(n)return change(op,join(n));return}
  if(!p)return
+ if(op==='annotate'&&mode==='files')return annotate(selected)
+ if(op==='restore-as'&&mode==='bin'){
+   const id=selected.id
+   const target=await ask('Восстановить как','Новый путь от корня',p)
+   if(target)return change(op,id,target)
+   return
+ }
  if(op==='pack'){
  const n=await ask('Архив с содержимым','Имя архива',name(p)+'.pak')
  if(n)return change(op,join(n),JSON.stringify([{Path:p,Key:identity}]))
@@ -89,7 +114,7 @@ function draw(selectionOnly=false){
  if(!bin&&dir!=='.'){let path='';for(const part of dir.split('/')){path=path?path+'/'+part:part;const dest=path;crumbs.append(' / ',button(null,part,()=>dest!==dir&&go(dest),true))}}
  toolbar()
  const list=$('#items');if(!selectionOnly)list.replaceChildren()
- const q=$('#search').value.toLowerCase(),visible=rows.filter(x=>(!filter||x.Type===filter)&&x.Path.toLowerCase().includes(q))
+ const q=$('#search').value.toLowerCase(),visible=rows.filter(x=>(!filter||x.Type===filter)&&[x.Path,x.Tag,x.Note].some(v=>v?.toLowerCase().includes(q)))
  $('#count').textContent='Объектов　 '+visible.length;const status=$('#status');status.textContent='Объектов · '+visible.length+(limited?'   •   Показаны первые 5000':'')+(selected?'   /   '+selected.Path:'')
  if(selectionOnly){for(const [i,tile] of [...list.children].entries())tile.classList.toggle('active',visible[i]===selected);return}
  if(!visible.length)list.append('Здесь пока пусто')
@@ -102,7 +127,8 @@ function draw(selectionOnly=false){
  const special={pdf:'file-pdf-box',xlsx:'file-excel',docx:'file-word',csv:'file-table'}
  badge.className='badge';badge.style.setProperty('--c',x.Type==='txt'&&suffix==='pdf'?'#dc4453':colors[x.Type]||'#47678a')
  badge.append(icon(bin?'trash-can-outline':x.Type==='fold'?folderIcon(x.Path):special[suffix]||kinds[x.Type]))
- txt.textContent=bin||archive?x.Path:name(x.Path)
+ txt.textContent=bin||archive?x.Path:(x.Favorite?'★ ':'')+name(x.Path)
+ if(x.Tag)b.title+=' · '+x.Tag
  sub.textContent=x.Type==='fold'||bin?'—':size(x.Size)
  const col=value=>{const cell=el('span');cell.className='extra';cell.textContent=value;return cell}
  const modified=bin?x.At:x.Modified?x.Modified/1e6:null
@@ -116,7 +142,7 @@ function log(message){
  row.textContent=new Date().toLocaleTimeString('ru')+'  '+message;list.append(row)
  if(list.children.length>12)list.firstChild.remove()
 }
-const titles={open:'Просмотр',info:'Свойства',move:'Перенос',copy:'Копия',mkdir:'Создать',
+const titles={annotate:'Метки','restore-as':'Восстановление',open:'Просмотр',info:'Свойства',move:'Перенос',copy:'Копия',mkdir:'Создать',
  trash:'Удалить',restore:'Вернуть',extract:'Извлечь',undo:'Отменить',redo:'Повторить'}
 function closeSession(){
  if(pending)return
@@ -149,9 +175,11 @@ function toolbar(){
  }
  if(mode==='files'){
  tools.append(button(null,'Новый файл',()=>act('touch'),true))
+ if(selected)tools.append(button(null,'Метки',()=>act('annotate'),true))
  if(selected)tools.append(button(null,'Упаковать',()=>act('pack'),true))
  if(selected?.Type==='pak')tools.append(button(null,'Извлечь всё',()=>act('unpack'),true))
  }
+ if(mode==='bin'&&selected)tools.append(button(null,'Вернуть как',()=>act('restore-as'),true))
  tools.append(button(null,'Обновить',()=>task(reload),true))
 }
 async function init(){
@@ -163,7 +191,7 @@ async function init(){
    $('#menu').append(button(null,title,fn,true))
  }
  document.onkeydown=e=>{
-  if($('dialog').open||e.altKey||e.metaKey)return
+  if($('dialog[open]')||e.altKey||e.metaKey)return
   if(/^F([1-9]|10)$/.test(e.key)){
     e.preventDefault();const index=Number(e.key.slice(1))-1
     const action=binding(index)

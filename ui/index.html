@@ -14,9 +14,22 @@
 <div class="columns"><span>Имя</span><span>Тип</span><span>Размер</span><span>Изменён</span><span>Атр</span></div>
 <div id="items" class="list"></div></section>
 <aside id="events"><h3>Сведения и журнал</h3>
-<p>Программа　 UniFA II</p><p>Режим　　   LOCAL</p><p id="count"></p>
+<p>Программа　 UniFA · System</p><p>Режим　　   LOCAL</p><p id="count"></p>
 <h4>Журнал сеанса</h4><ol></ol></aside>
 </main>
 <footer id="status" role="status"></footer><footer id="keys"></footer>
 <dialog><form method="dialog"><h2></h2><div id="details"></div><input id="value" aria-label="Новое имя или путь" autocomplete="off"><div class="end"><button value="cancel" type="button" id="cancel">Отмена</button><button class="primary" value="ok">Продолжить</button></div></form></dialog>
+<dialog id="annotation"><form method="dialog">
+<h2>Метки и заметки</h2><p id="subject"></p>
+<label><input type="checkbox" id="favorite">Избранное</label>
+<label>Метки<input id="tags" placeholder="До 12 через запятую" autocomplete="off"></label>
+<label>Цвет<select id="color">
+<option value="">Без цвета</option><option value="red">Красный</option>
+<option value="amber">Янтарный</option><option value="green">Зелёный</option>
+<option value="blue">Синий</option><option value="violet">Фиолетовый</option>
+</select></label>
+<label>Заметка<textarea id="note" rows="5" maxlength="2048"></textarea></label>
+<small>До 2048 байт в UTF-8</small>
+<div class="end"><button type="button" id="dismiss">Отмена</button><button class="primary" value="save">Сохранить</button></div>
+</form></dialog>
 <script src="/app.js"></script></body></html>

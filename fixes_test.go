@@ -64,3 +64,38 @@ func TestUI(t *testing.T) {
 		}
 	}
 }
+
+func TestReserveActions(t *testing.T) {
+	m, d := setup(t)
+	put(t, d+"x", "item")
+	k, e := m.identity("x")
+	must(t, e)
+	h := interfaceHandler(m, "localhost", "test")
+	send := func(status int, args ...string) {
+		t.Helper()
+		data, e := json.Marshal(args)
+		must(t, e)
+		r := httptest.NewRequest("POST", "http://localhost/api", bytes.NewReader(data))
+		r.Header.Set("Origin", "http://localhost")
+		r.Header.Set("Authorization", "Bearer test")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s: %d %s", args[0], w.Code, w.Body.String())
+		}
+	}
+	send(200, "annotate", "x", k, `{"Favorite":true,"Tags":["важное"]}`)
+	send(400, "annotate", "x", "stale", "{}")
+	send(200, "trash-if", "x", k)
+	if len(m.state.Trash) != 1 {
+		t.Fatal("missing trash item")
+	}
+	put(t, d+"x", "new")
+	for token := range m.state.Trash {
+		send(400, "restore-as", token, "x")
+		send(200, "restore-as", token, "y")
+	}
+	if !m.state.Marks[k].Favorite || get(t, d+"x") != "new" || get(t, d+"y") != "item" {
+		t.Fatal("restore")
+	}
+}

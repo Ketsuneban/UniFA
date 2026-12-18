@@ -40,3 +40,8 @@ h2{font-size:1.12em;margin-top:0}
 .end{justify-content:end;margin-top:14px}
 @media(max-width:1050px){#events{display:none}main{grid-template-columns:21% minmax(0,1fr)}}
 @media(max-width:690px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}nav{display:flex;overflow:auto;padding:0}#tools>span,aside h3,.list .extra,.columns span:nth-child(n+4){display:none}.columns,.list .tile{grid-template-columns:minmax(0,1fr) 16% 26%}body{padding:4px;gap:5px}label{flex:1}}
+
+#annotation label{margin:10px 0}
+#annotation input[type=checkbox]{width:auto;cursor:pointer}
+#annotation select,#annotation textarea{flex:1;min-width:0;background:var(--base);color:inherit;font:inherit;border:1px solid var(--line);padding:6px}
+#subject{overflow-wrap:anywhere}
