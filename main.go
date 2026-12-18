@@ -323,7 +323,9 @@ func main() {
 	}
 	m, e := start(os.Args[1])
 	if e == nil {
-		if os.Args[2] == "transfer-controlled" && len(os.Args) == 6 {
+		if os.Args[2] == "observe" && len(os.Args) == 4 {
+			e = m.observe(os.Args[3], fd(os.Stdin), os.Stdout)
+		} else if os.Args[2] == "transfer-controlled" && len(os.Args) == 6 {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 			defer stop()
 			e = m.controlled(ctx, os.Args[3], os.Args[4], os.Args[5], os.Stdin)
