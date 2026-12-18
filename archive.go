@@ -7,8 +7,10 @@ import (
 	"compress/gzip"
 	"encoding/binary"
 	"errors"
+	"golang.org/x/sys/unix"
 	"io"
 	"os"
+	"path"
 	"strings"
 )
 
@@ -87,7 +89,84 @@ func (x *exact) Read(p []byte) (int, error) {
 	}
 	return n, e
 }
+
+type archiveVisitor func(string, int64, bool, io.Reader) error
+
+func (m *Manager) unpack(from, to string) error {
+	f, err := m.open(from)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return denied
+	}
+	err = m.stageTree(to, func(target *Manager) error {
+		dirs := map[string]bool{".": true}
+		var ensure func(string) error
+		ensure = func(dir string) error {
+			if dirs[dir] {
+				return nil
+			}
+			if len(dirs) >= maxFiles {
+				return unsafeArchive
+			}
+			if err := ensure(path.Dir(dir)); err != nil {
+				return err
+			}
+			parent, err := target.parent(dir)
+			if err != nil {
+				return err
+			}
+			defer parent.Close()
+			if err = unix.Mkdirat(fd(parent), path.Base(dir), 0700); err != nil {
+				return err
+			}
+			dirs[dir] = true
+			return parent.Sync()
+		}
+		extract := func(name string, size int64, dir bool, r io.Reader) error {
+			if err := m.cancelled(); err != nil {
+				return err
+			}
+			name = strings.TrimSuffix(name, "/")
+			if !safeName(name) || strings.Count(name, "/") >= 64 || !m.allowed(path.Join(to, name)) {
+				return unsafeArchive
+			}
+			if dir {
+				if size != 0 {
+					return unsafeArchive
+				}
+				return ensure(name)
+			}
+			if err := ensure(path.Dir(name)); err != nil {
+				return err
+			}
+			if err := m.available(size); err != nil {
+				return err
+			}
+			return target.publish(name, &exact{r, size})
+		}
+		if e := m.visitArchive(f, []string{from}, false, extract); e != nil {
+			return e
+		}
+		after, e := f.Stat()
+		if e != nil || st.Size() != after.Size() || !st.ModTime().Equal(after.ModTime()) {
+			return errors.New("archive changed")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return m.created("unpack", to)
+}
+
 func (m *Manager) archive(f *os.File, args []string, check bool) error {
+	return m.visitArchive(f, args, check, nil)
+}
+func (m *Manager) visitArchive(f *os.File, args []string, check bool, handler archiveVisitor) error {
 	st, e := f.Stat()
 	if e != nil {
 		return e
@@ -95,6 +174,9 @@ func (m *Manager) archive(f *os.File, args []string, check bool) error {
 	var magic [4]byte
 	f.ReadAt(magic[:], 0)
 	visit := func(name string, size int64, dir bool, r io.Reader) error {
+		if handler != nil {
+			return handler(name, size, dir, r)
+		}
 		if len(args) == 3 {
 			if name != args[1] || dir {
 				return denied

@@ -15,6 +15,13 @@ func (m *Manager) copyFolder(src, to string) error {
 	if strings.HasPrefix(to+"/", src+"/") {
 		return denied
 	}
+	return m.stageTree(to, func(target *Manager) error {
+		return m.populateTree(src, target)
+	})
+}
+
+// Both copy and archive extraction publish a complete private tree in one rename.
+func (m *Manager) stageTree(to string, populate func(*Manager) error) error {
 	parent, e := m.parent(to)
 	if e != nil {
 		return e
@@ -36,6 +43,23 @@ func (m *Manager) copyFolder(src, to string) error {
 	}
 	defer dest.Close()
 	target := &Manager{root: dest, store: m.store, ctx: m.ctx, progress: m.progress}
+	if e = populate(target); e != nil {
+		return e
+	}
+	if e = dest.Sync(); e != nil {
+		return e
+	}
+	if e = m.beforePublish(to, parent); e != nil {
+		return e
+	}
+	if e = unix.Renameat2(fd(m.store), tmp, fd(parent), path.Base(to), unix.RENAME_NOREPLACE); e != nil {
+		return e
+	}
+	return parent.Sync()
+}
+
+func (m *Manager) populateTree(src string, target *Manager) error {
+	dest := target.root
 	var visit func(string, string, int) error
 	visit = func(p, rel string, depth int) error {
 		if e := m.cancelled(); e != nil {
@@ -88,14 +112,5 @@ func (m *Manager) copyFolder(src, to string) error {
 		defer d.Close()
 		return d.Sync()
 	}
-	if e = visit(src, ".", 0); e != nil {
-		return e
-	}
-	if e = m.beforePublish(to, parent); e != nil {
-		return e
-	}
-	if e = unix.Renameat2(fd(m.store), tmp, fd(parent), path.Base(to), unix.RENAME_NOREPLACE); e != nil {
-		return e
-	}
-	return parent.Sync()
+	return visit(src, ".", 0)
 }

@@ -233,11 +233,13 @@ func (m *Manager) run(a []string) error {
 	}
 	op := a[0]
 	a = a[1:]
-	count, ok := map[string]int{"query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
+	count, ok := map[string]int{"unpack": 2, "query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
 	if !ok || len(a) != count {
-		return errors.New("usage: unifa ROOT query|rename-if|pack|list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
+		return errors.New("usage: unifa ROOT unpack|query|rename-if|pack|list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
 	}
 	switch op {
+	case "unpack":
+		return m.unpack(a[0], a[1])
 	case "query", "rename-if", "pack":
 		return m.workspace(op, a)
 	case "touch", "put", "handoff", "mark", "marks", "space":

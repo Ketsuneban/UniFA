@@ -17,3 +17,5 @@ The root must be protected from concurrent changes by other principals. Revalida
 - `pack DEST.zip JSON` accepts an array of 1–256 {Path,Key} records from the destination directory. Regular files only. ZIP STORE, no replacement, 256 MiB/member, 1 GiB total. Private staging plus publication requires temporary space for two copies. The JSON argument is capped at 65536 UTF-8 bytes.
 
 The full-volume duplicates report contains pairs of paths and the shared SHA-256. It never authorizes deletion. Review current objects before changing them.
+
+- `unpack ARCHIVE DEST` streams a ZIP, TAR or gzip-compressed TAR into a new private tree. The existing member, total size and archive limits apply. At most 64 components per entry and 4095 created directories. Names, file types and collision policy are enforced before publication. Existing destinations are refused. One undo record covers the published directory. Ownership, modes, links and executable bits from the archive are never restored.
