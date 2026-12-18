@@ -1,6 +1,6 @@
 'use strict'
 const $=q=>document.querySelector(q),el=t=>document.createElement(t)
-const token=location.hash.slice(1)||sessionStorage.session
+let token=location.hash.slice(1)||sessionStorage.session
 sessionStorage.session=token
 history.replaceState(null,'','/')
 let icons,dir='.',mode='files',filter='',rows=[],selected,limited=false,pending=false
@@ -36,20 +36,20 @@ function ask(title,details='',initial=null,ok='Продолжить'){
 async function task(fn){
  if(pending)return
  pending=true
- try{await fn()}catch(e){await ask('Не удалось выполнить операцию',e.message,null,'Закрыть')}
+ try{await fn()}catch(e){log('Ошибка операции');await ask('Не удалось выполнить операцию',e.message,null,'Закрыть')}
  finally{pending=false}
 }
 function go(p='.',m='files',type=''){return task(()=>load(p,m,type))}
 async function load(p,m,type){
  let data=await api(...(m==='bin'?['bin']:[m==='archive'?'archive':'list',p]))
- rows=m==='bin'?Object.entries(data.rows[0]).map(([id,a])=>({Path:a.From,id,Type:'trash',At:a.At})):
+ rows=m==='bin'?Object.entries(data.rows[0]||{}).map(([id,a])=>({Path:a.From,id,Type:'trash',At:a.At})):
  m==='archive'?data.rows.map(x=>({Path:x.Name,Size:x.Size,Type:x.Directory?'fold':'file'})):data.rows
  rows.sort((a,b)=>Number(b.Type==='fold')-Number(a.Type==='fold')||collator.compare(a.Path,b.Path))
- limited=data.limited;selected=null;dir=p;mode=m;filter=type;$('#search').value='';draw()
+ limited=data.limited;selected=null;dir=p;mode=m;filter=type;$('#search').value='';$('#path').value=dir;$('#path').readOnly=m!=='files';log('Объектов  '+rows.length);draw()
 }
 const reload=()=>load(dir,mode,filter)
 function back(){go(mode==='bin'||filter?dir:parent(dir))}
-async function change(op,...args){await api(op,...args);await reload()}
+async function change(op,...args){await api(op,...args);log(titles[op]||op);await reload()}
 function act(op){return task(async()=>{
  const p=selected?.Path
  if(op==='undo'||op==='redo')return change(op)
@@ -76,14 +76,10 @@ function draw(selectionOnly=false){
  }
  const crumbs=$('#crumbs');crumbs.replaceChildren(button(null,'Мои файлы',()=>go(),true))
  if(!bin&&dir!=='.'){let path='';for(const part of dir.split('/')){path=path?path+'/'+part:part;const dest=path;crumbs.append(' / ',button(null,part,()=>dest!==dir&&go(dest),true))}}
- $('h1').textContent=bin?'Корзина':filter?$('nav .active').title:dir==='.'?'Все файлы':name(dir)
- const actions=$('#actions');actions.replaceChildren()
- for(const [key,title,op] of bin?[['restore','Восстановить','restore']]:archive?[['download','Извлечь','extract']]:[['information-outline','Свойства','info'],['content-copy','Копировать','copy'],['folder-move-outline','Переместить','move'],['trash-can-outline','В корзину','trash'],['folder-plus-outline','Новая папка','mkdir']]){
- const b=button(key,title,()=>act(op));b.disabled=op!=='mkdir'&&(!selected||archive&&selected.Type==='fold');actions.append(b)
- }
+ toolbar()
  const list=$('#items');if(!selectionOnly)list.replaceChildren()
  const q=$('#search').value.toLowerCase(),visible=rows.filter(x=>(!filter||x.Type===filter)&&x.Path.toLowerCase().includes(q))
- const status=$('#status');status.textContent='Объектов · '+visible.length+(limited?'   •   Показаны первые 5000':'')+(selected?'   /   '+selected.Path:'')
+ $('#count').textContent='Объектов　 '+visible.length;const status=$('#status');status.textContent='Объектов · '+visible.length+(limited?'   •   Показаны первые 5000':'')+(selected?'   /   '+selected.Path:'')
  if(selectionOnly){for(const [i,tile] of [...list.children].entries())tile.classList.toggle('active',visible[i]===selected);return}
  if(!visible.length)list.append('Здесь пока пусто')
  for(const x of visible){
@@ -96,22 +92,74 @@ function draw(selectionOnly=false){
  badge.className='badge';badge.style.setProperty('--c',x.Type==='txt'&&suffix==='pdf'?'#dc4453':colors[x.Type]||'#47678a')
  badge.append(icon(bin?'trash-can-outline':x.Type==='fold'?folderIcon(x.Path):special[suffix]||kinds[x.Type]))
  txt.textContent=bin||archive?x.Path:name(x.Path)
- sub.textContent=bin?new Date(x.At).toLocaleDateString('ru'):x.Type==='fold'?'Папка':size(x.Size)
- b.append(badge,txt,sub);list.append(b)
+ sub.textContent=x.Type==='fold'||bin?'—':size(x.Size)
+ const col=value=>{const cell=el('span');cell.className='extra';cell.textContent=value;return cell}
+ const modified=bin?x.At:x.Modified?x.Modified/1e6:null
+ b.append(badge,txt,col(x.Type==='fold'?'DIR':x.Type.toUpperCase()),sub,
+   col(modified?new Date(modified).toLocaleDateString('ru'):'—'),col(x.Type==='fold'?'D':bin?'—':'A'))
+ list.append(b)
  }
+}
+function log(message){
+ const row=el('li'),list=$('ol')
+ row.textContent=new Date().toLocaleTimeString('ru')+'  '+message;list.append(row)
+ if(list.children.length>12)list.firstChild.remove()
+}
+const titles={open:'Просмотр',info:'Свойства',move:'Перенос',copy:'Копия',mkdir:'Создать',
+ trash:'Удалить',restore:'Вернуть',extract:'Извлечь',undo:'Отменить',redo:'Повторить'}
+function closeSession(){
+ if(pending)return
+ token='';sessionStorage.removeItem('session');location.replace('about:blank')
+}
+const functions=[
+ ['Помощь',()=>task(()=>ask('UniFA','Выберите объект и действие. Путь задаётся относительно разрешённой папки. Удаление выполняется через корзину. F10 закрывает клиент. Сервер завершается в терминале.',null,'Готово'))],
+ ['Меню',()=>$('nav button').focus()],
+ ['Просмотр',()=>act('open'),'open'],['Свойства',()=>act('info'),'info'],
+ ['Копия',()=>act('copy'),'copy'],['Перенос',()=>act('move'),'move'],
+ ['Создать',()=>act('mkdir'),'mkdir'],['Удалить',()=>act('trash'),'trash'],
+ ['Фильтр',()=>$('#search').focus()],['Выход',closeSession]
+]
+function binding(i){
+ if(mode==='bin'&&i===2)return ['Вернуть',()=>act('restore'),'restore']
+ if(mode==='archive'&&i===2)return ['Извлечь',()=>act('extract'),'extract']
+ if(mode!=='files'&&i>=3&&i<=7)return null
+ return functions[i]
+}
+function toolbar(){
+ const tools=$('#actions'),keys=$('#keys')
+ tools.replaceChildren();keys.replaceChildren()
+ for(let i=0;i<functions.length;i++){
+  const group=binding(i)
+  if(!group)continue
+  const [title,fn,op]=group,key='F'+(i+1)
+  const disabled=!!op&&op!=='mkdir'&&(!selected||mode==='archive'&&selected.Type==='fold')
+  const b=button(null,title,fn,true),badge=el('kbd');badge.textContent=key;b.prepend(badge);b.disabled=disabled;keys.append(b)
+  if(i>=1&&i<=7){const t=button(null,key+' '+title,fn,true);t.disabled=disabled;tools.append(t)}
+ }
+ tools.append(button(null,'Обновить',()=>task(reload),true))
 }
 async function init(){
  icons=await (await fetch('/mdi.json')).json()
- const bar=$('#tools'),label=el('label'),q=el('input')
- q.id='search';q.placeholder='Поиск в папке';q.oninput=()=>{selected=null;draw()};label.append(icon('magnify'),q)
- bar.append(button('arrow-up','Вверх',back),button('refresh','Обновить',()=>task(reload)),label,button('undo','Отменить',()=>act('undo')),button('redo','Повторить',()=>act('redo')),button('view-list-outline','Список или сетка',()=>$('#items').classList.toggle('list')))
- $('aside footer').append(icon('shield-lock'),'Локальный режим')
- document.onkeydown=e=>{
- if($('dialog').open||e.target===q)return
- if(e.key==='Backspace')back()
- if(e.key==='Enter'&&selected&&e.target===document.body)$('#items .active')?.click()
- if(e.ctrlKey&&['z','y'].includes(e.key)){e.preventDefault();act(e.key==='z'?'undo':'redo')}
+ const q=$('#search');q.oninput=()=>{selected=null;draw()}
+ $('#path').onkeydown=e=>{if(e.key==='Enter')go(e.target.value||'.')}
+ for(const [title,fn] of [['Файл',()=>go()],['Вверх',back],['Вид',()=>$('#items').classList.toggle('list')],
+   ['Отменить',()=>act('undo')],['Повторить',()=>act('redo')],['Справка',functions[0][1]]]){
+   $('#menu').append(button(null,title,fn,true))
  }
+ document.onkeydown=e=>{
+  if($('dialog').open||e.altKey||e.metaKey)return
+  if(/^F([1-9]|10)$/.test(e.key)){
+    e.preventDefault();const index=Number(e.key.slice(1))-1
+    const action=binding(index)
+    if(action&&(!action[2]||action[2]==='mkdir'||selected&&!(mode==='archive'&&selected.Type==='fold')))action[1]()
+    return
+  }
+  if(e.target.matches('input'))return
+  if(e.key==='Backspace'){e.preventDefault();back()}
+  if(e.key==='Enter'&&selected&&e.target===document.body)$('#items .active')?.click()
+  if(e.ctrlKey&&['z','y'].includes(e.key)){e.preventDefault();act(e.key==='z'?'undo':'redo')}
+ }
+ log('Сеанс открыт')
  await go()
 }
 init()
