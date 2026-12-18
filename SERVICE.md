@@ -9,3 +9,11 @@ The existing CLI opens one explicitly assigned Linux directory, runs one operati
 * `handoff PATH SOCKET_FD` accepts an inherited same-user Unix seqpacket socket and passes a single read-only descriptor via SCM_RIGHTS with the record `V1 TYPE`. Only recognized viewer routes are allowed. The consumer must still validate formats, bound decoding and close the descriptor. The record grants no execute or overwrite permission.
 
 The root must be protected from concurrent changes by other principals. Revalidation narrows rename races but cannot exclude all same-UID mutations between syscalls. This is not a multitenant service. No persistent background watcher is required.
+
+## Workspace operations (v1, additive)
+
+- `query DIR JSON` searches current metadata under DIR. Mode is exact (literal basename substring, case-sensitive, no rewriting) or smart (existing local search). Limit 1–500, Offset 0–1000000. Optional Type, Extension, Tag, Min/Max bytes, Since inclusive and Before exclusive Unix nanoseconds, Hidden, Recursive, Favorite. Zero disables a numeric filter. Each page ends in {"More":bool}. Concurrent edits can shift pages.
+- `rename-if FROM TO KEY` binds a same-directory rename to a previously selected object key. Destinations must be absent. Each move has its own undo entry. A batch stops on error without rolling back earlier moves.
+- `pack DEST.zip JSON` accepts an array of 1–256 {Path,Key} records from the destination directory. Regular files only. ZIP STORE, no replacement, 256 MiB/member, 1 GiB total. Private staging plus publication requires temporary space for two copies. The JSON argument is capped at 65536 UTF-8 bytes.
+
+The full-volume duplicates report contains pairs of paths and the shared SHA-256. It never authorizes deletion. Review current objects before changing them.

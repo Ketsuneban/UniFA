@@ -55,6 +55,9 @@ func (m *Manager) walk(dir string, depth int, recursive bool, show func(entry, *
 			row := entry{p, key(file), kind, st.Size(), st.ModTime().UnixNano(), ""}
 			e = show(row, file)
 			file.Close()
+			if e == skipBranch {
+				continue
+			}
 			if e != nil {
 				return e
 			}
