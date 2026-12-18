@@ -233,11 +233,17 @@ func (m *Manager) run(a []string) error {
 	}
 	op := a[0]
 	a = a[1:]
-	count, ok := map[string]int{"restore-as": 2, "versions": 1, "template": 2, "unpack": 2, "query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
+	count, ok := map[string]int{"home": 0, "annotate": 3, "move-if": 3, "trash-if": 2, "copy-if": 3, "restore-as": 2, "versions": 1, "template": 2, "unpack": 2, "query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
 	if !ok || len(a) != count {
-		return errors.New("usage: unifa ROOT versions|restore-as|template|unpack|query|rename-if|pack|list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
+		return errors.New("usage: unifa ROOT annotate|move-if|copy-if|trash-if|versions|restore-as|template|unpack|query|rename-if|pack|list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
 	}
 	switch op {
+	case "home":
+		return m.home()
+	case "annotate":
+		return m.annotate(a[0], a[1], a[2])
+	case "move-if", "trash-if", "copy-if":
+		return m.selected(strings.TrimSuffix(op, "-if"), a)
 	case "unpack":
 		return m.unpack(a[0], a[1])
 	case "query", "rename-if", "pack", "restore-as", "versions", "template":
@@ -316,10 +322,10 @@ func main() {
 	}
 	m, e := start(os.Args[1])
 	if e == nil {
-		if os.Args[2] == "transfer" && len(os.Args) == 5 {
+		if os.Args[2] == "transfer" && (len(os.Args) == 5 || len(os.Args) == 6) {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 			defer stop()
-			e = m.transfer(ctx, os.Args[3], os.Args[4])
+			e = m.transfer(ctx, os.Args[3], os.Args[4], os.Args[5:]...)
 		} else {
 			e = m.run(os.Args[2:])
 		}

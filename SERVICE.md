@@ -14,7 +14,7 @@ The root must be protected from concurrent changes by other principals. Revalida
 
 - `query DIR JSON` searches current metadata under DIR. Mode is exact (literal basename substring, case-sensitive, no rewriting) or smart (existing local search). Limit 1–500, Offset 0–1000000. Optional Type, Extension, Tag, Min/Max bytes, Since inclusive and Before exclusive Unix nanoseconds, Hidden, Recursive, Favorite. Zero disables a numeric filter. Each page ends in {"More":bool}. Concurrent edits can shift pages.
 - `rename-if FROM TO KEY` binds a same-directory rename to a previously selected object key. Destinations must be absent. Each move has its own undo entry. A batch stops on error without rolling back earlier moves.
-- `pack DEST.zip JSON` accepts an array of 1–256 {Path,Key} records from the destination directory. Regular files only. ZIP STORE, no replacement, 256 MiB/member, 1 GiB total. Private staging plus publication requires temporary space for two copies. The JSON argument is capped at 65536 UTF-8 bytes.
+- `pack DEST.zip JSON` accepts an array of 1–256 {Path,Key} records from the destination directory. Regular files and directory trees. ZIP STORE, no replacement, 256 MiB/member, 1 GiB total. Private staging plus publication requires temporary space for two copies. The JSON argument is capped at 65536 UTF-8 bytes.
 
 The full-volume duplicates report contains pairs of paths and the shared SHA-256. It never authorizes deletion. Review current objects before changing them.
 
@@ -24,3 +24,10 @@ The full-volume duplicates report contains pairs of paths and the shared SHA-256
 - `versions PATH` lists the original and latest available private snapshots for the current identity. Use `snapshot PATH` on a regular file up to 16 MiB and `recover PATH original|latest NEWPATH` for a new copy.
 - `restore-as TOKEN NEWPATH` restores a trash item under another permitted path, refusing overwrite. `template DEST project|media|study` creates one new tree with four preset subfolders, undoable as a unit.
 - Marked records in `list` also report Favorite and Tag. Unmarked records retain the old schema.
+
+## Local session additions
+
+* `home` prepares Desktop, Documents, Downloads, Pictures, Music, Videos and Apps inside the assigned account folder. It lists only usable directories. It never replaces existing files or traverses aliases. Initialization is separate from undo.
+* `copy-if FROM TO KEY`, `move-if FROM TO KEY`, `trash-if FROM KEY` and `transfer FROM TO KEY` reject stale selection keys from a previous list. Keys do not grant rights and are not content hashes. The older two-argument transfer is retained for existing clients.
+* `annotate PATH KEY JSON` replaces personal metadata. Fields are Favorite (boolean), Tags (up to 12 comma-free labels of up to 96 bytes each), Note (up to 2048 bytes) and Color (red, amber, green, blue, violet, or empty). An empty object clears the annotation. Legacy Tag is the display string. Use query with Favorite for favorites only, marks for all annotated objects.
+* `pack` now accepts selected directory trees, including empty directories. Archives share the reader's limits (4096 entries, 64 levels, 256 MiB per file, 1 GiB total). A child forbidden by policy aborts the operation. Explicit file and folder permissions in the archive are private. The desktop never requests a shell or passes process commands.

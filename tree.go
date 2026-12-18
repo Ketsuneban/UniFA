@@ -11,12 +11,12 @@ import (
 )
 
 // Prepare an entire tree privately. Abort on inaccessible or unsupported children.
-func (m *Manager) copyFolder(src, to string) error {
+func (m *Manager) copyFolder(src, to, expected string) error {
 	if strings.HasPrefix(to+"/", src+"/") {
 		return denied
 	}
 	return m.stageTree(to, func(target *Manager) error {
-		return m.populateTree(src, target)
+		return m.populateTree(src, target, expected)
 	})
 }
 
@@ -58,7 +58,7 @@ func (m *Manager) stageTree(to string, populate func(*Manager) error) error {
 	return parent.Sync()
 }
 
-func (m *Manager) populateTree(src string, target *Manager) error {
+func (m *Manager) populateTree(src string, target *Manager, expected string) error {
 	dest := target.root
 	var visit func(string, string, int) error
 	visit = func(p, rel string, depth int) error {
@@ -73,6 +73,9 @@ func (m *Manager) populateTree(src string, target *Manager) error {
 			return e
 		}
 		defer f.Close()
+		if depth == 0 && key(f) != expected {
+			return denied
+		}
 		st, e := f.Stat()
 		if e != nil {
 			return e
@@ -104,6 +107,10 @@ func (m *Manager) populateTree(src string, target *Manager) error {
 					return e
 				}
 			}
+		}
+		after, err := f.Stat()
+		if err != nil || !after.ModTime().Equal(st.ModTime()) {
+			return errors.New("source changed")
 		}
 		d, e := at(dest, rel, unix.O_DIRECTORY, 0)
 		if e != nil {

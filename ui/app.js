@@ -51,16 +51,27 @@ const reload=()=>load(dir,mode,filter)
 function back(){go(mode==='bin'||filter?dir:parent(dir))}
 async function change(op,...args){await api(op,...args);log(titles[op]||op);await reload()}
 function act(op){return task(async()=>{
- const p=selected?.Path
+ const p=selected?.Path, identity=selected?.Key
  if(op==='undo'||op==='redo')return change(op)
  if(op==='mkdir'){const n=await ask('Новая папка','Имя папки','');if(n)return change(op,join(n));return}
+ if(op==='touch'){const n=await ask('Новый файл','Имя файла','Заметка.txt');if(n)return change(op,join(n));return}
  if(!p)return
+ if(op==='pack'){
+ const n=await ask('Архив с содержимым','Имя архива',name(p)+'.pak')
+ if(n)return change(op,join(n),JSON.stringify([{Path:p,Key:identity}]))
+ return
+ }
+ if(op==='unpack'){
+ const n=await ask('Извлечь всё','Новая папка',name(p)+' (1)')
+ if(n)return change(op,p,join(n))
+ return
+ }
  if(op==='restore'){if(await ask('Восстановить файл или папку?',p,null,'Восстановить')!==null)return change(op,selected.id);return}
- if(op==='trash'){if(await ask('Переместить в корзину?',p,null,'В корзину')!==null)return change(op,p);return}
+ if(op==='trash'){if(await ask('Переместить в корзину?',p,null,'В корзину')!==null)return change('trash-if',p,identity);return}
  if(op==='copy'||op==='move'||op==='extract'){
  const n=await ask(({copy:'Копировать',move:'Переместить или переименовать',extract:'Извлечь'})[op],'Новый путь от корня',op==='extract'?name(p):p)
  if(n&&op==='extract')return change(op,dir,p,n)
- if(n&&n!==p)return change(op,p,n);return
+ if(n&&n!==p)return change(op+'-if',p,n,identity);return
  }
  const info=(await api('inspect',p)).rows[0]
  if(op==='open'&&info.Route==='unifa')return load(p,info.Type==='fold'?'files':'archive','')
@@ -135,6 +146,11 @@ function toolbar(){
   const disabled=!!op&&op!=='mkdir'&&(!selected||mode==='archive'&&selected.Type==='fold')
   const b=button(null,title,fn,true),badge=el('kbd');badge.textContent=key;b.prepend(badge);b.disabled=disabled;keys.append(b)
   if(i>=1&&i<=7){const t=button(null,key+' '+title,fn,true);t.disabled=disabled;tools.append(t)}
+ }
+ if(mode==='files'){
+ tools.append(button(null,'Новый файл',()=>act('touch'),true))
+ if(selected)tools.append(button(null,'Упаковать',()=>act('pack'),true))
+ if(selected?.Type==='pak')tools.append(button(null,'Извлечь всё',()=>act('unpack'),true))
  }
  tools.append(button(null,'Обновить',()=>task(reload),true))
 }

@@ -32,7 +32,7 @@ func serve(root string) error {
 }
 func interfaceHandler(m *Manager, host, token string) http.Handler {
 	busy := make(chan struct{}, 1)
-	allowed := set("list inspect archive extract bin restore mkdir copy move trash undo redo")
+	allowed := set("list inspect archive extract bin restore mkdir copy-if move-if trash-if pack unpack touch undo redo")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")

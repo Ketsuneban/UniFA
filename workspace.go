@@ -39,7 +39,7 @@ func (m *Manager) query(dir string, q filters) error {
 			return skipBranch
 		}
 		mark := m.state.Marks[v.Key]
-		if q.Favorite && !mark.Favorite || q.Tag != "" && !strings.EqualFold(mark.Tag, q.Tag) ||
+		if q.Favorite && !mark.Favorite || q.Tag != "" && !mark.hasTag(q.Tag) ||
 			q.Type != "" && q.Type != v.Type || q.Extension != "" && (v.Type == "fold" || !strings.EqualFold(ext(name), strings.TrimPrefix(q.Extension, "."))) ||
 			q.Since != 0 && v.Modified < q.Since || q.Before != 0 && v.Modified >= q.Before ||
 			(q.Min != 0 || q.Max != 0) && (v.Type == "fold" || v.Size < q.Min || q.Max != 0 && v.Size > q.Max) {
@@ -72,7 +72,7 @@ func (m *Manager) query(dir string, q filters) error {
 
 type sourceRef struct{ Path, Key string }
 
-// A ZIP contains only explicitly selected regular files from one directory.
+// A ZIP contains only explicitly selected trees and files from one directory.
 // STORE keeps the output readable under UniFA's decompression-ratio policy.
 func (m *Manager) pack(to string, sources []sourceRef) error {
 	if !m.allowed(to) || (ext(to) != "zip" && ext(to) != "pak") || len(sources) < 1 || len(sources) > 256 {
@@ -92,46 +92,13 @@ func (m *Manager) pack(to string, sources []sourceRef) error {
 			return e
 		}
 	}
-	var total int64
+	a := packer{m: m, writer: writer, seen: seen}
 	for _, src := range sources {
-		name := path.Base(src.Path)
-		if path.Dir(src.Path) != path.Dir(to) || !safeName(name) || seen[name] || src.Key == "" || src.Path == to {
+		if src.Path == "." || src.Path == to || src.Key == "" || path.Dir(src.Path) != path.Dir(to) {
 			return denied
 		}
-		seen[name] = true
-		if err := func() error {
-			f, e := m.open(src.Path)
-			if e != nil {
-				return e
-			}
-			defer f.Close()
-			st, e := f.Stat()
-			if e != nil {
-				return e
-			}
-			total += st.Size()
-			if !st.Mode().IsRegular() || key(f) != src.Key || st.Size() > maxMember || total > maxArchive {
-				return denied
-			}
-			if e = m.available(st.Size() + 4096); e != nil {
-				return e
-			}
-			h := &zip.FileHeader{Name: name, Method: zip.Store, Modified: st.ModTime()}
-			h.SetMode(0600)
-			dst, e := writer.CreateHeader(h)
-			if e != nil {
-				return e
-			}
-			if _, e = io.CopyN(dst, f, st.Size()); e != nil {
-				return e
-			}
-			after, e := f.Stat()
-			if e != nil || after.Size() != st.Size() || !after.ModTime().Equal(st.ModTime()) {
-				return errors.New("source changed")
-			}
-			return nil
-		}(); err != nil {
-			return err
+		if e := a.add(src.Path, path.Base(src.Path), src.Key, 0); e != nil {
+			return e
 		}
 	}
 	if err = writer.Close(); err != nil {

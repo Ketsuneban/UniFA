@@ -29,11 +29,13 @@ func (m *Manager) publish(to string, r io.Reader) error {
 		return e
 	}
 	defer dir.Close()
+	var before os.FileInfo
 	if f, ok := r.(*os.File); ok {
 		info, err := f.Stat()
 		if err != nil {
 			return err
 		}
+		before = info
 		if err = m.available(info.Size()); err != nil {
 			return err
 		}
@@ -61,6 +63,12 @@ func (m *Manager) publish(to string, r io.Reader) error {
 	}
 	if got != fmt.Sprintf("%x", h.Sum(nil)) {
 		return errors.New("copy verification failed")
+	}
+	if before != nil {
+		after, err := r.(*os.File).Stat()
+		if err != nil || after.Size() != before.Size() || !after.ModTime().Equal(before.ModTime()) {
+			return errors.New("source changed")
+		}
 	}
 	if e = m.beforePublish(to, dir); e != nil {
 		return e
@@ -162,6 +170,9 @@ func (m *Manager) created(op, to string) error {
 	return m.record(Action{Op: op, From: private + "/trash-" + id(), To: to, Key: k})
 }
 func (m *Manager) change(op string, args []string) error {
+	return m.changeSelected(op, args, "")
+}
+func (m *Manager) changeSelected(op string, args []string, expected string) error {
 	if op == "undo" || op == "redo" {
 		src, dst := &m.state.Undo, &m.state.Redo
 		if op == "redo" {
@@ -223,7 +234,7 @@ func (m *Manager) change(op string, args []string) error {
 	}
 	defer f.Close()
 	k := key(f)
-	if k == "" {
+	if k == "" || expected != "" && k != expected {
 		return denied
 	}
 	switch op {
@@ -291,7 +302,7 @@ func (m *Manager) change(op string, args []string) error {
 			return err
 		}
 		if stat.IsDir() {
-			if e = m.copyFolder(p, args[1]); e != nil {
+			if e = m.copyFolder(p, args[1], k); e != nil {
 				return e
 			}
 			return m.created(op, args[1])

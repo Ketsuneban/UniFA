@@ -16,6 +16,9 @@ const maxState = 16 << 20
 type Mark struct {
 	Favorite bool
 	Tag      string
+	Tags     []string `json:",omitempty"`
+	Note     string   `json:",omitempty"`
+	Color    string   `json:",omitempty"`
 }
 
 func reserved(part string) bool {
@@ -87,7 +90,7 @@ func (r *meter) Read(p []byte) (int, error) {
 	}
 	return n, e
 }
-func (m *Manager) transfer(ctx context.Context, src, dst string) error {
+func (m *Manager) transfer(ctx context.Context, src, dst string, selection ...string) error {
 	var done, last int64
 	m.ctx = ctx
 	m.progress = func(n int64) error {
@@ -99,7 +102,14 @@ func (m *Manager) transfer(ctx context.Context, src, dst string) error {
 		return m.emit(map[string]int64{"bytes": done})
 	}
 	defer func() { m.ctx = nil; m.progress = nil }()
-	if e := m.change("copy", []string{src, dst}); e != nil {
+	expected := ""
+	if len(selection) > 0 {
+		expected = selection[0]
+		if expected == "" {
+			return denied
+		}
+	}
+	if e := m.changeSelected("copy", []string{src, dst}, expected); e != nil {
 		return e
 	}
 	return m.emit(map[string]int64{"committed": done})
@@ -169,7 +179,7 @@ func (m *Manager) service(op string, a []string) error {
 		if a[2] == "" && a[1] == "0" {
 			delete(m.state.Marks, k)
 		} else {
-			m.state.Marks[k] = Mark{a[1] == "1", a[2]}
+			m.state.Marks[k] = Mark{Favorite: a[1] == "1", Tag: a[2]}
 		}
 		return m.save()
 	case "marks":
