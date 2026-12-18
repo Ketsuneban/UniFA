@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+	"time"
 )
 
 func TestFolderPackRoundtrip(t *testing.T) {
@@ -91,5 +92,41 @@ func TestHome(t *testing.T) {
 		if count != 5 || len(m.state.Undo) > 0 || get(t, d+"Downloads") != "original" {
 			t.Fatal(count)
 		}
+	}
+}
+func TestControlledTransfer(t *testing.T) {
+	m, d := setup(t)
+	must(t, os.Mkdir(d+"tree", 0700))
+	put(t, d+"tree/data", "abcd")
+	k, e := m.identity("tree")
+	must(t, e)
+	rx, tx, e := os.Pipe()
+	must(t, e)
+	defer rx.Close()
+	defer tx.Close()
+	_, e = tx.Write([]byte("P"))
+	must(t, e)
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	reject(t, m.controlled(ctx, "tree", "out", k, rx))
+	if _, e = os.Stat(d + "out"); !os.IsNotExist(e) {
+		t.Fatal(e)
+	}
+	_, e = tx.Write([]byte("PR"))
+	must(t, e)
+	var log []map[string]int64
+	m.output = func(v any) error { log = append(log, v.(map[string]int64)); return nil }
+	must(t, m.controlled(context.Background(), "tree", "out", k, rx))
+	if log[0]["total"] != 4 || log[len(log)-1]["committed"] != 4 || get(t, d+"out/data") != "abcd" {
+		t.Fatal(log)
+	}
+	must(t, tx.Close())
+	reject(t, m.controlled(context.Background(), "tree", "other", k, rx))
+}
+func TestEstimate(t *testing.T) {
+	var rate estimate
+	start := time.Now()
+	if rate.sample(start, 10) != 0 || rate.sample(start.Add(time.Second), 20) != 0 || rate.sample(start.Add(2*time.Second), 30) != 10 || rate.sample(start.Add(9*time.Second), 40) != 0 {
+		t.Fatal(rate)
 	}
 }

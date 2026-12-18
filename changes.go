@@ -57,7 +57,7 @@ func (m *Manager) publish(to string, r io.Reader) error {
 	if _, e = out.Seek(0, 0); e != nil {
 		return e
 	}
-	got, e := digest(&meter{&Manager{ctx: m.ctx}, out})
+	got, e := digest(&meter{&Manager{ctx: m.ctx, gate: m.gate}, out})
 	if e != nil {
 		return e
 	}

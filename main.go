@@ -23,6 +23,7 @@ const private = ".unifa"
 
 type Manager struct {
 	ctx         context.Context
+	gate        func() error
 	progress    func(int64) error
 	output      func(any) error
 	root, store *os.File
@@ -322,7 +323,11 @@ func main() {
 	}
 	m, e := start(os.Args[1])
 	if e == nil {
-		if os.Args[2] == "transfer" && (len(os.Args) == 5 || len(os.Args) == 6) {
+		if os.Args[2] == "transfer-controlled" && len(os.Args) == 6 {
+			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+			defer stop()
+			e = m.controlled(ctx, os.Args[3], os.Args[4], os.Args[5], os.Stdin)
+		} else if os.Args[2] == "transfer" && (len(os.Args) == 5 || len(os.Args) == 6) {
 			ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 			defer stop()
 			e = m.transfer(ctx, os.Args[3], os.Args[4], os.Args[5:]...)

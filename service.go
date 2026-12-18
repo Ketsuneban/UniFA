@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -30,6 +31,9 @@ func reserved(part string) bool {
 	return false
 }
 func (m *Manager) cancelled() error {
+	if m.gate != nil {
+		return m.gate()
+	}
 	if m.ctx == nil {
 		return nil
 	}
@@ -92,6 +96,7 @@ func (r *meter) Read(p []byte) (int, error) {
 }
 func (m *Manager) transfer(ctx context.Context, src, dst string, selection ...string) error {
 	var done, last int64
+	var rate estimate
 	m.ctx = ctx
 	m.progress = func(n int64) error {
 		done += n
@@ -99,7 +104,11 @@ func (m *Manager) transfer(ctx context.Context, src, dst string, selection ...st
 			return nil
 		}
 		last = done
-		return m.emit(map[string]int64{"bytes": done})
+		msg := map[string]int64{"bytes": done}
+		if m.gate != nil {
+			msg["speed"] = rate.sample(time.Now(), done)
+		}
+		return m.emit(msg)
 	}
 	defer func() { m.ctx = nil; m.progress = nil }()
 	expected := ""

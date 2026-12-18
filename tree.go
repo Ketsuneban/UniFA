@@ -42,7 +42,7 @@ func (m *Manager) stageTree(to string, populate func(*Manager) error) error {
 		return e
 	}
 	defer dest.Close()
-	target := &Manager{root: dest, store: m.store, ctx: m.ctx, progress: m.progress}
+	target := &Manager{root: dest, store: m.store, ctx: m.ctx, gate: m.gate, progress: m.progress}
 	if e = populate(target); e != nil {
 		return e
 	}
