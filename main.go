@@ -22,6 +22,7 @@ import (
 const private = ".unifa"
 
 type Manager struct {
+	revalidate  func() error
 	ctx         context.Context
 	gate        func() error
 	progress    func(int64) error
@@ -234,11 +235,13 @@ func (m *Manager) run(a []string) error {
 	}
 	op := a[0]
 	a = a[1:]
-	count, ok := map[string]int{"home": 0, "annotate": 3, "move-if": 3, "trash-if": 2, "copy-if": 3, "restore-as": 2, "versions": 1, "template": 2, "unpack": 2, "query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
+	count, ok := map[string]int{"volumes": 0, "volume-list": 3, "volume-import": 5, "volume-export": 5, "home": 0, "annotate": 3, "move-if": 3, "trash-if": 2, "copy-if": 3, "restore-as": 2, "versions": 1, "template": 2, "unpack": 2, "query": 2, "rename-if": 3, "pack": 2, "touch": 1, "put": 2, "handoff": 2, "mark": 3, "marks": 0, "space": 1, "exact": 1, "list": 1, "inspect": 1, "archive": 1, "extract": 3, "copy": 2, "move": 2, "mkdir": 1, "trash": 1, "restore": 1, "bin": 0, "undo": 0, "redo": 0, "protect": 1, "unprotect": 1, "index": 0, "index-text": 0, "find": 1, "duplicates": 0, "watch": 0, "history": 0, "clear-history": 0, "snapshot": 1, "recover": 3, "formats": 0, "check": 1, "hash": 1, "verify": 2}[op]
 	if !ok || len(a) != count {
 		return errors.New("usage: unifa ROOT annotate|move-if|copy-if|trash-if|versions|restore-as|template|unpack|query|rename-if|pack|list|inspect|archive|extract|copy|move|mkdir|trash|restore|bin|undo|redo|protect|unprotect|index|index-text|find|duplicates|watch|history|clear-history|snapshot|recover|formats|check|hash|verify ARGS")
 	}
 	switch op {
+	case "volumes", "volume-list", "volume-import", "volume-export":
+		return m.volumes(op, a)
 	case "home":
 		return m.home()
 	case "annotate":

@@ -54,6 +54,11 @@ func (m *Manager) beforePublish(p string, dir *os.File) error {
 	if e := m.cancelled(); e != nil {
 		return e
 	}
+	if m.revalidate != nil {
+		if e := m.revalidate(); e != nil {
+			return e
+		}
+	}
 	return m.sameParent(p, dir)
 }
 func (m *Manager) free() (int64, error) {
